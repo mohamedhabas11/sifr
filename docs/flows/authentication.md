@@ -5,9 +5,7 @@
 
 ## Overview
 
-Sifr requires Microsoft Entra ID for both secret creation and secret retrieval
-(security policy decision: identity-bound secrets, mandatory recipient allow-list).
-A bare one-time link alone is never sufficient to burn or reveal anything.
+When the `oidc` auth mode is enabled, Sifr requires Microsoft Entra ID for both secret creation and secret retrieval (security policy decision: identity-bound secrets, mandatory recipient allow-list). A bare one-time link alone is never sufficient to burn or reveal anything.
 
 ## Flow 0 — Vanilla mode (`auth.mode: none`)
 
@@ -16,11 +14,11 @@ No OIDC. Behaviour reproduces the pre-Authentication self-hosted option:
 1. Create endpoints accept unauthenticated senders (link-only sharing).
 2. Retrieve endpoints accept the one-time link capability without identity checks.
 3. Consumption accounting unchanged (views / recipient slot semantics per mode).
-4. All Entra-specific checks and issuer/audience validations are skipped.
+4. All OIDC-specific checks and issuer/audience validations are skipped.
 
-`auth.mode: entra` (default) enables the Entra-bound flows above.
+`auth.mode: oidc` enables the OIDC-bound flows above; it is opt-in per deployment.
 
-## Flow 1 — Browser login (Authorization Code + PKCE)
+## Flow 1 — OIDC mode: browser login (Authorization Code + PKCE)
 
 1. Unauthenticated client requests a protected resource (create, retrieve, file ops).
 2. App redirects to Entra authorize endpoint:

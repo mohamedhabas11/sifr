@@ -176,7 +176,7 @@ Do not run both as overlapping authentication systems.
 
 ## ADR-005: Define whether recipients must authenticate
 
-**Status:** Accepted as the internal default — amended by ADR-009 (vanilla opt-in via configuration)
+**Status:** Accepted (policy selectable); amended by ADR-009 (OIDC opt-in, vanilla default)
 
 ### Context
 
@@ -274,24 +274,22 @@ Do not enable routine backups by default until the recovery semantics are decide
 
 ---
 
-## ADR-009: Make the authentication policy configurable (Entra default, vanilla opt-in)
+## ADR-009: Make the authentication policy configurable (OIDC opt-in, vanilla default)
 
 **Status:** Proposed — feeds Phase 1 / implementation
-**Context:** The internal product wants identity-bound secrets (Entra + recipient allow-list, Policy B),
-but the self-hosted audience of the underlying tool expects the pre-Authentication behaviour
-(Policy A / vanilla link-only sharing).
+**Context:** The internal deployment wants identity-bound secrets (OIDC via Microsoft Entra ID + recipient allow-list), while the general self-hosted audience expects the pre-Authentication behaviour (vanilla link-only sharing).
 
 **Decision:**
 
-- Deployments default to `auth.mode: entra` (identity-bound, Policy B).
-- Deployments may select `auth.mode: none` for vanilla, no-OIDC behaviour (current self-hosted option).
+- Deployments default to `auth.mode: none` (vanilla, no OIDC → link-only sharing).
+- Deployments may opt in to `auth.mode: oidc` (identity-bound secrets via the configured OIDC provider, recipient allow-list enforced).
 - The sys-admin owns the choice through configuration; no code fork required.
 
 **Consequences:**
 
 - One binary serves both modes; behaviour differences are isolated behind the auth policy.
 - `none` mode reproduces pre-Authentication semantics (link capability + views consumption).
-- `entra` mode enforces: login required, recipient allow-list, MFA via tenant policy.
+- `oidc` mode enforces: login required, recipient allow-list, MFA via the IdP policy.
 - Tests must cover both modes.
 
 ## ADR-010: Use a simple YAML configuration file with env overrides

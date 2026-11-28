@@ -58,8 +58,8 @@ See `docs/flows/authentication.md`, `docs/flows/secret-lifecycle.md`,
 
 ## 10. Configuration contract
 
-- `auth.mode`: `entra` (default) | `none` (vanilla, no OIDC).
-- `auth.*`: Entra tenant/app id/issuer/audience/required role (entra mode only).
+- `auth.mode`: `none` (default) | `oidc`.
+- `auth.*`: OIDC provider settings (Entra tenant/app id/issuer/audience/role) used when `mode: oidc`.
 - `storage.*`: metadata backend + blob backend.
 - `secrets.*`: duration/view limits.
 - `server.*`: listen addr + rate limits.

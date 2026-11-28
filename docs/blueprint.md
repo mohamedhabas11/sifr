@@ -114,8 +114,9 @@ create/read/delete/concurrency/expiry tests).
 
 ```yaml
 auth:
-  mode: entra            # entra | none
-  # entra-only extras:
+  mode: none           # none | oidc
+  # oidc: OIDC via the configured provider (Microsoft Entra ID) — identity-bound secrets.
+  #       Entra-only settings used when mode is oidc:
   tenant: ""
   app_id: ""
   issuer: ""

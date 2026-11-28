@@ -2,9 +2,9 @@
 # Mounted at /etc/sifr/sifr.yaml by docker compose; overridden by env vars (Kubernetes ConfigMap/Secret).
 
 auth:
-  # entra: identity-bound secrets (Entra ID + recipient allow-list) — default.
-  # none:  vanilla, no-OIDC behaviour (link-only sharing).
-  mode: entra
+  # none:      vanilla, no OIDC — link-only sharing (current self-hosted behaviour).
+  # oidc:      OIDC via the configured provider (Microsoft Entra ID) — identity-bound secrets.
+  mode: none
 
   # Entra-only settings (required when mode: entra):
   tenant: ""
