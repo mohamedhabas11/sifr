@@ -28,6 +28,7 @@ services:
       RATE_LIMIT_READ: "60r/m"
     volumes:
       - 1time-data:/data
+      - ./sifr.yaml:/etc/sifr/sifr.yaml:ro
 
   postgres:
     image: postgres:16-alpine

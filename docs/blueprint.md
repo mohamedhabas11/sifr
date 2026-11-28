@@ -106,7 +106,44 @@ Principles:
 Keep the plan.md release-gate list; add storage-backend parity gate (each backend has
 create/read/delete/concurrency/expiry tests).
 
-## 8. Open decisions
+## 8. Configuration
+
+- Canonical: simple YAML file (default `/etc/sifr/sifr.yaml`, override via `SIFR_CONFIG`).
+- Env vars override file values (required for Kubernetes ConfigMap/Secret).
+- Schema (working draft):
+
+```yaml
+auth:
+  mode: entra            # entra | none
+  # entra-only extras:
+  tenant: ""
+  app_id: ""
+  issuer: ""
+  required_role: ""
+
+secrets:
+  default_duration: 86400        # seconds
+  max_duration: 2592000          # 30 days
+  max_views: 10
+
+storage:
+  backend: sqlite                 # sqlite | postgres
+  database: /data/sifr.db
+  blob_backend: local            # local | s3
+  file_storage_dir: /data/files
+
+server:
+  listen_addr: 0.0.0.0:8080
+  rate_limit: true
+  rate_limit_write: 45r/m
+  rate_limit_upload: 120r/m
+  rate_limit_read: 60r/m
+```
+
+- Linux daemon: single binary reads the YAML; env overrides for k8s.
+- `auth.mode: none` → vanilla behaviour (current self-hosted option); `auth.mode: entra` → identity-bound.
+
+## 9. Open decisions
 
 - Externals: Entra B2B guests vs passphrase-over-different-channel.
 - CLI auth: device code (recommended) vs browser-only v1.

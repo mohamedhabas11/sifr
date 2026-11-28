@@ -56,7 +56,16 @@ See `docs/flows/authentication.md`, `docs/flows/secret-lifecycle.md`,
 - Auth negatives (issuer/audience/nonce/state/PKCE).
 - Storage backends parity.
 
-## 9. Open items feeding implementation
+## 10. Configuration contract
+
+- `auth.mode`: `entra` (default) | `none` (vanilla, no OIDC).
+- `auth.*`: Entra tenant/app id/issuer/audience/required role (entra mode only).
+- `storage.*`: metadata backend + blob backend.
+- `secrets.*`: duration/view limits.
+- `server.*`: listen addr + rate limits.
+- Env vars override YAML (k8s ConfigMap/Secret).
+
+## 11. Open items feeding implementation
 
 - Externals policy (B2B guests vs passphrase).
 - CLI device flow shape.
