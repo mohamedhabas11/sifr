@@ -1,4 +1,4 @@
-# Blueprint — 1time (working title)
+# Blueprint — Sifr (working title)
 
 **Status:** Converged draft for review
 **Audience:** Small-to-medium self-hosted teams — the core use case
