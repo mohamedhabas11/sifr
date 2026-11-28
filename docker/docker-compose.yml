@@ -1,0 +1,65 @@
+# Sifr — self-hosted deployment.
+#
+# Storage topology is selected with compose profiles:
+#   docker compose --profile sqlite up -d        # default: SQLite metadata + local blob store
+#   docker compose --profile postgres up -d     # PostgreSQL metadata + local blob store
+#   docker compose --profile s3 up -d           # PostgreSQL metadata + S3 blob store
+#
+# Backend selection inside the app service:
+#   METADATA_BACKEND=sqlite|postgres   (default: sqlite; set DATABASE_DSN for postgres)
+#   BLOB_BACKEND=local|s3              (default: local; set S3_* for s3)
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile.backend
+    profiles: ["sqlite", "postgres", "s3"]
+    restart: unless-stopped
+    environment:
+      LISTEN_ADDR: 0.0.0.0:8080
+      FILE_STORAGE_DIR: /data/files
+      METADATA_BACKEND: sqlite
+      BLOB_BACKEND: local
+      APP_PORT: "8080"
+      RATE_LIMIT: "on"
+      RATE_LIMIT_WRITE: "45r/m"
+      RATE_LIMIT_UPLOAD: "120r/m"
+      RATE_LIMIT_READ: "60r/m"
+    volumes:
+      - 1time-data:/data
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres", "s3"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sifr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sifr}
+      POSTGRES_DB: ${POSTGRES_DB:-sifr}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    profiles: ["s3"]
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    volumes:
+      - s3-data:/data
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: Dockerfile.web
+    profiles: ["sqlite", "postgres", "s3"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres-data:
+  s3-data:
+  1time-data:
