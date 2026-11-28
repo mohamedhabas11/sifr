@@ -43,6 +43,8 @@ nav:
       - Secret Lifecycle: flows/secret-lifecycle.md
       - File Sharing: flows/file-sharing.md
       - AI Implementation Spec: ai-implementation-spec.md
+  - Audit:
+      - Phase 0: phase0-audit.md
   - Operations: vm-deployment.md
 
 markdown_extensions:
