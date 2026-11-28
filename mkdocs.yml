@@ -38,6 +38,11 @@ nav:
       - Blueprint: blueprint.md
       - Implementation Plan: plan.md
       - Specification: spec.md
+  - Flows:
+      - Authentication: flows/authentication.md
+      - Secret Lifecycle: flows/secret-lifecycle.md
+      - File Sharing: flows/file-sharing.md
+      - AI Implementation Spec: ai-implementation-spec.md
   - Operations: vm-deployment.md
 
 markdown_extensions:
