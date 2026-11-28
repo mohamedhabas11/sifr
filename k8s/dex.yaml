@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sifr
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dex
+  namespace: sifr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dex
+  template:
+    metadata:
+      labels:
+        app: dex
+    spec:
+      containers:
+        - name: dex
+          image: dexidp/dex:latest
+          env:
+            - name: DEX_CONFIG
+              value: /etc/dex/config/config.yaml
+          volumeMounts:
+            - name: config
+              mountPath: /etc/dex/config
+              readOnly: true
+          ports:
+            - containerPort: 5556
+          readinessProbe:
+            httpGet:
+              path: /dex/healthz
+              port: 5556
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dex
+  namespace: sifr
+spec:
+  selector:
+    app: dex
+  ports:
+    - port: 80
+      targetPort: 5556
+      protocol: TCP
+      name: http
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dex-config
+  namespace: sifr
+data:
+  config.yaml: |
+    issuer: https://127.0.0.1:5556/dex
+    storage: sqlite3:
+      path: /etc/dex/config/dex.db
+    web:
+      http: 0.0.0.0:5556
+    staticClients:
+      - id: sifr
+        name: sifr
+        secret: sifr-secret
+        redirectURIs:
+          - http://localhost:8080/callback
+        grantTypes:
+          - client_credentials
+    staticUsers:
+      - name: sender
+        email: sender@example.com
+        userID: user-sender
+        groups:
+          - sifr
+      - name: recipient
+        email: recipient@example.com
+        userID: user-recipient
+        groups:
+          - sifr

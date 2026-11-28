@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -121,6 +122,125 @@ func getRedisClient() *redis.Client {
 	})
 
 	return redisClient
+}
+
+// The storage abstraction currently selected at runtime. Defaults to the
+// embedded SQLite metadata store with the local blob backend (ADR-001 / the
+// MVP blueprint); PostgreSQL + S3 are selected through configuration.
+var (
+	metadataStoreOnce sync.Once
+	metadataStoreValue MetadataStore
+	blobStoreValue     BlobStore
+)
+
+func getMetadataStore() MetadataStore {
+	metadataStoreOnce.Do(func() {
+		blob := NewLocalBlobStore(fileStorageDir)
+		switch strings.TrimSpace(os.Getenv("STORAGE_BACKEND")) {
+		case "", "sqlite":
+			db, err := sql.Open("sqlite", sqliteDatabasePath())
+			if err != nil {
+				log.Printf("storage: sqlite open error: %v", err)
+				return
+			}
+			store := NewSQLiteMetadataStore(db, blob)
+			if store == nil {
+				log.Printf("storage: sqlite metadata store failed to open")
+				return
+			}
+			metadataStoreValue = store
+		case "postgres":
+			dsn := strings.TrimSpace(os.Getenv("DATABASE_DSN"))
+			if dsn == "" {
+				dsn = strings.TrimSpace(os.Getenv("METADATA_DSN"))
+			}
+			if dsn == "" {
+				log.Printf("storage: DATABASE_DSN is not set, cannot use the postgres metadata backend")
+				return
+			}
+			db, err := sql.Open("pgx", dsn)
+			if err != nil {
+				log.Printf("storage: postgres open error: %v", err)
+				return
+			}
+			store := NewPostgresMetadataStore(db, blob)
+			if store == nil {
+				log.Printf("storage: postgres metadata store failed to open")
+				return
+			}
+			metadataStoreValue = store
+		case "redis":
+			metadataStoreValue = NewRedisMetadataStore(getRedisClient(), blob)
+		default:
+			log.Printf("storage: unknown metadata backend %q, falling back to sqlite", os.Getenv("STORAGE_BACKEND"))
+			db, err := sql.Open("sqlite", sqliteDatabasePath())
+			if err != nil {
+				log.Printf("storage: sqlite open error: %v", err)
+				return
+			}
+			store := NewSQLiteMetadataStore(db, blob)
+			if store == nil {
+				log.Printf("storage: sqlite metadata store failed to open")
+				return
+			}
+			metadataStoreValue = store
+		}
+	})
+	return metadataStoreValue
+}
+
+func getBlobStore() BlobStore {
+	blobBackend := strings.TrimSpace(os.Getenv("BLOB_BACKEND"))
+	if blobBackend == "" {
+		blobBackend = "local"
+	}
+	if blobBackend == "s3" {
+		bucket := strings.TrimSpace(os.Getenv("S3_BUCKET"))
+		if bucket == "" {
+			bucket = strings.TrimSpace(os.Getenv("S3_BUCKET_NAME"))
+		}
+		if bucket == "" {
+			return NewLocalBlobStore(fileStorageDir)
+		}
+		client, err := newS3Client()
+		if err != nil {
+			log.Printf("storage: s3 client error: %v", err)
+			return NewLocalBlobStore(fileStorageDir)
+		}
+		return NewS3BlobStore(client, bucket)
+	}
+	return NewLocalBlobStore(fileStorageDir)
+}
+
+// sqliteDatabasePath resolves the embedded SQLite metadata file.
+func sqliteDatabasePath() string {
+	if configured := strings.TrimSpace(os.Getenv("STORAGE_DATABASE")); configured != "" {
+		return configured
+	}
+	if configured := strings.TrimSpace(os.Getenv("DATABASE_DSN")); configured != "" {
+		return configured
+	}
+	return fileStorageDir + string(os.PathSeparator) + "sifr.db"
+}
+
+// newS3Client builds a client for an S3-compatible endpoint (AWS S3 or MinIO).
+func newS3Client() (*awss3.Client, error) {
+	cfg, err := config.LoadDefaultConfig(context.Background(),
+		config.WithRegion(strings.TrimSpace(os.Getenv("S3_REGION"))),
+		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
+			strings.TrimSpace(os.Getenv("S3_ACCESS_KEY")),
+			strings.TrimSpace(os.Getenv("S3_SECRET_KEY")),
+			strings.TrimSpace(os.Getenv("S3_SESSION_TOKEN")),
+		)),
+	)
+	if err != nil {
+		return nil, err
+	}
+	client := awss3.NewFromConfig(cfg, func(o *awss3.Options) {
+		o.BaseEndpoint = aws.String(strings.TrimSpace(os.Getenv("S3_ENDPOINT")))
+		o.UsePathStyle = true
+	})
+	return client, nil
 }
 
 /*

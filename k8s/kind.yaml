@@ -5,8 +5,8 @@ nodes:
     extraPortMappings:
       - port: 8090
         protocol: TCP
-        name: keycloak
-        containerPort: 8080
+        name: dex
+        containerPort: 5556
       - port: 8080
         protocol: TCP
         name: app

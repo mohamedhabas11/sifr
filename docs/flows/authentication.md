@@ -5,7 +5,7 @@
 
 ## Overview
 
-When the `oidc` auth mode is enabled, Sifr requires Microsoft Entra ID for both secret creation and secret retrieval (security policy decision: identity-bound secrets, mandatory recipient allow-list). A bare one-time link alone is never sufficient to burn or reveal anything.
+When the `oidc` auth mode is enabled, Sifr requires the configured OIDC provider (Microsoft Entra ID in production, Dex in the e2e stack) for both secret creation and secret retrieval (security policy decision: identity-bound secrets, mandatory recipient allow-list). A bare one-time link alone is never sufficient to burn or reveal anything.
 
 ## Flow 0 — Vanilla mode (`auth.mode: none`)
 

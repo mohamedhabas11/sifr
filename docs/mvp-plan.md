@@ -16,7 +16,7 @@
 - **Status:** In Progress
 
 ### M2 — OIDC integration
-- OIDC client (Keycloak-compatible), sessions, `auth.mode: oidc` wiring.
+- OIDC client (Dex), sessions, `auth.mode: oidc` wiring.
 - **Status:** Pending
 
 ### M3 — MVP wiring (handlers, recipient allow-list)

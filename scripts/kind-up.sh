@@ -14,11 +14,11 @@ docker build -f Dockerfile.backend -t sifr-backend:dev .
 kubectl apply -f k8s/kind.yaml 2>/dev/null || true
 kubectl apply -f k8s/postgres.yaml
 kubectl apply -f k8s/minio.yaml
-kubectl apply -f k8s/keycloak.yaml
+kubectl apply -f k8s/dex.yaml
 kubectl apply -f k8s/app.yaml
 
 kubectl -n sifr rollout status deploy/app --timeout=180s
-kubectl -n sifr rollout status deploy/keycloak --timeout=300s
+kubectl -n sifr rollout status deploy/dex --timeout=300s
 kubectl -n sifr rollout status statefulset/postgres --timeout=180s
 kubectl -n sifr rollout status deploy/minio --timeout=180s
 

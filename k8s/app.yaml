@@ -45,13 +45,13 @@ spec:
             - name: AUTH_MODE
               value: oidc
             - name: OIDC_ISSUER
-              value: http://localhost:8090/realms/sifr
+              value: http://dex.dex.svc:5556/dex
             - name: OIDC_CLIENT_ID
               value: sifr
             - name: OIDC_CLIENT_SECRET
               value: sifr-secret
             - name: OIDC_REDIRECT_URI
-              value: http://localhost:8080/api/auth/callback
+              value: http://localhost:8080/callback
             - name: FILE_STORAGE_DIR
               value: /data/files
             - name: DATA_DIR
