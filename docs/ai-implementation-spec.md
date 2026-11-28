@@ -33,7 +33,7 @@ See `docs/flows/authentication.md`, `docs/flows/secret-lifecycle.md`,
 ## 5. API contract (baseline + delta)
 
 - Preserve existing paths/status semantics unless the flows require otherwise.
-- Authenticated endpoints require a valid Entra session/device token; unauthenticated → deny.
+- When `auth.mode: oidc`, authenticated endpoints require a valid OIDC (Entra) session/device token; unauthenticated → deny. When `auth.mode: none`, endpoints follow the vanilla flows (Flow 0).
 - Retrieval additionally requires the caller principal to be on the secret's recipient list.
 
 ## 6. State machines

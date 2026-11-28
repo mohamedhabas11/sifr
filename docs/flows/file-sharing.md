@@ -5,7 +5,7 @@
 
 ## Upload flow
 
-1. Sender (Entra-authenticated) initiates/chunks upload via
+1. Sender (in `oidc` mode: Entra-authenticated) initiates/chunks upload via
    `/api/saveFile?u=<uploadId>&i=<index>&n=<count>` (same endpoint as one-shot save).
 2. Each request carries one 4 MiB slice of the encrypted blob; stored via `BlobStore`.
 3. BlobStore implementations:

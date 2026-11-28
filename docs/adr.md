@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
-**Status:** Proposed decisions for review  
-**Scope:** Entra-authenticated, Redis-free deployment of 1time
+**Status:** Decisions for review — implementation in progress (see `docs/mvp-plan.md`)
+**Scope:** Zero-knowledge one-time secrets with pluggable auth (`none` | `oidc`) and storage (`sqlite` | `postgres`, `local` | `s3`)
 
 This file records decisions that should be accepted, amended or rejected before implementation. A proposed decision is not an implemented fact.
 
@@ -9,7 +9,7 @@ This file records decisions that should be accepted, amended or rejected before 
 
 ## ADR-001: Replace Redis with embedded SQLite
 
-**Status:** Proposed  
+**Status:** Accepted — decided 2026-11-28 (see ADR-001 decision); feeds Phase 2+ implementation
 **Decision owners:** Application owner / platform owner
 
 ### Context
@@ -51,7 +51,7 @@ Multiple concurrent application replicas, high write concurrency, or an explicit
 
 ## ADR-002: Retain client-side encryption and the existing link protocol
 
-**Status:** Proposed
+**Status:** Accepted — decided 2026-11-28 (see ADR-002 decision); feeds Phase 2+ implementation
 
 ### Context
 
@@ -88,7 +88,7 @@ A protocol vulnerability, interoperability requirement or independently reviewed
 
 ## ADR-003: Keep encrypted file payloads on the filesystem
 
-**Status:** Proposed
+**Status:** Accepted — decided 2026-11-28 (see ADR-003 decision); feeds Phase 2+ implementation
 
 ### Context
 
@@ -214,7 +214,7 @@ Create an access matrix for browser and CLI create/retrieve/status/file operatio
 
 ## ADR-006: Use a single writable application replica
 
-**Status:** Proposed
+**Status:** Accepted — decided 2026-11-28 (see ADR-006 decision); feeds Phase 2+ implementation
 
 ### Context
 
@@ -276,7 +276,7 @@ Do not enable routine backups by default until the recovery semantics are decide
 
 ## ADR-009: Make the authentication policy configurable (OIDC opt-in, vanilla default)
 
-**Status:** Proposed — feeds Phase 1 / implementation
+**Status:** Accepted — decided 2026-11-28; feeds Phase 2+ implementation
 **Context:** The internal deployment wants identity-bound secrets (OIDC via Microsoft Entra ID + recipient allow-list), while the general self-hosted audience expects the pre-Authentication behaviour (vanilla link-only sharing).
 
 **Decision:**
@@ -294,7 +294,7 @@ Do not enable routine backups by default until the recovery semantics are decide
 
 ## ADR-010: Use a simple YAML configuration file with env overrides
 
-**Status:** Proposed — feeds Phase 1 / implementation
+**Status:** Accepted — decided 2026-11-28; feeds Phase 2+ implementation
 **Decision:**
 
 - Canonical config: YAML file (default path `/etc/sifr/sifr.yaml`; override via `SIFR_CONFIG`).

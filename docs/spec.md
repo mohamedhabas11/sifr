@@ -29,7 +29,7 @@ The service retains the existing client-side, zero-knowledge encryption model: t
 - Unauthenticated requests to protected operations are rejected.
 - Session expiry and logout behavior are defined and enforced.
 
-### FR-2 Authorization policy — decision required
+### FR-2 Authorization policy — decided (see ADR-005 / ADR-009)
 
 The deployment must select one of these policies:
 
@@ -178,9 +178,9 @@ Do not copy this model blindly. Phase 0 must map the actual Redis structures and
 - Existing supported frontend and CLI flows pass compatibility tests.
 - Logs, metrics and traces contain no secret material or bearer capabilities.
 
-## 9. Explicitly unresolved
+## 9. Explicitly resolved
 
-- Sender-only, both-sides, or per-secret recipient authentication.
+- Sender-only, both-sides, or per-secret recipient authentication — **decided** via ADR-009 (policy selectable; default `auth.mode: none`, opt-in `auth.mode: oidc`).
 - Native OIDC in Go versus an authentication proxy.
 - App-role versus group-based Entra authorization.
 - CLI login mechanism.

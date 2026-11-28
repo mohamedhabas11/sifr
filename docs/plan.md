@@ -51,7 +51,7 @@
 
 ### Phase 1 — Define authentication policy
 
-- [ ] Decide whether Entra authentication is required only to create secrets, or also to retrieve them.
+- [x] Decide whether Entra authentication is required only to create secrets, or also to retrieve them. — **Decided** via ADR-009: policy selectable; default `auth.mode: none`, opt-in `auth.mode: oidc`.
 - [ ] Decide whether anonymous/public links are permitted.
 - [ ] Decide whether CLI clients authenticate using an OAuth device-code flow, browser login, or another supported flow.
 - [ ] Define allowed Entra tenant(s), issuer, audience/client ID, required app role or group, and claim mapping.

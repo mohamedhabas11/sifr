@@ -142,7 +142,7 @@ server:
 ```
 
 - Linux daemon: single binary reads the YAML; env overrides for k8s.
-- `auth.mode: none` → vanilla behaviour (current self-hosted option); `auth.mode: entra` → identity-bound.
+- `auth.mode: none` → vanilla behaviour (current self-hosted option); `auth.mode: oidc` → identity-bound via OIDC.
 
 ## 9. Open decisions
 

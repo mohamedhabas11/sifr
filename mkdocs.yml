@@ -46,6 +46,7 @@ nav:
   - Audit:
       - Phase 0: phase0-audit.md
   - Operations: vm-deployment.md
+  - MVP Plan: mvp-plan.md
 
 markdown_extensions:
   - admonition

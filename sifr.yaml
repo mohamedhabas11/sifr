@@ -6,7 +6,7 @@ auth:
   # oidc:      OIDC via the configured provider (Microsoft Entra ID) — identity-bound secrets.
   mode: none
 
-  # Entra-only settings (required when mode: entra):
+  # Entra-only settings (required when mode: oidc):
   tenant: ""
   app_id: ""
   issuer: ""

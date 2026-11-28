@@ -8,11 +8,11 @@
 - The server never sees plaintext or the decryption key; it stores ciphertext + read-token proof/hash.
 - Consumption is at-most-once and atomic (single statement / transaction).
 - Expiry is checked before any consumption; expired ⇒ deny, no consumption.
-- Retrieval requires an authenticated principal present on the secret's recipient allow-list.
+- Retrieval requires an authenticated principal present on the secret's recipient allow-list (in `oidc` mode; in `none` mode the link capability is the credential).
 
 ## Flow A — Create secret
 
-1. Sender (Entra-authenticated) submits:
+1. Sender (in `oidc` mode: OIDC-authenticated) submits:
    `{ ciphertext, readTokenHash, v, duration, recipients: [UPN…], views? }`
 2. Server validates: payload size, TTL bounds, recipient list shape/count, rate limits.
 3. Server transaction: insert secret row + recipient allow-list rows.
@@ -20,7 +20,7 @@
 
 ## Flow B — Retrieve secret (text / file)
 
-1. Recipient (Entra-authenticated via session/device token) opens the link.
+1. Recipient (in `oidc` mode: OIDC-authenticated via session/device token) opens the link.
 2. App resolves principal → allow-list check (`secret_recipients`).
 3. Load secret; check expiry; check not-consumed.
 4. **Atomic consumption:** single-statement update on recipient slot
