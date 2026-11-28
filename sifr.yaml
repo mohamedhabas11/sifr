@@ -1,0 +1,31 @@
+# Sifr — runtime configuration (simple Linux daemon).
+# Mounted at /etc/sifr/sifr.yaml by docker compose; overridden by env vars (Kubernetes ConfigMap/Secret).
+
+auth:
+  # entra: identity-bound secrets (Entra ID + recipient allow-list) — default.
+  # none:  vanilla, no-OIDC behaviour (link-only sharing).
+  mode: entra
+
+  # Entra-only settings (required when mode: entra):
+  tenant: ""
+  app_id: ""
+  issuer: ""
+  required_role: ""
+
+secrets:
+  default_duration: 86400        # seconds (1 day)
+  max_duration: 2592000          # seconds (30 days)
+  max_views: 10
+
+storage:
+  backend: sqlite                 # sqlite | postgres
+  database: /data/sifr.db
+  blob_backend: local            # local | s3
+  file_storage_dir: /data/files
+
+server:
+  listen_addr: 0.0.0.0:8080
+  rate_limit: true
+  rate_limit_write: 45r/m
+  rate_limit_upload: 120r/m
+  rate_limit_read: 60r/m
