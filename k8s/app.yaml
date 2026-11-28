@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sifr
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: sifr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sifr-app
+  template:
+    metadata:
+      labels:
+        app: sifr-app
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/mohamedhabas11/sifr-backend:latest
+          env:
+            - name: LISTEN_ADDR
+              value: 0.0.0.0:8080
+            - name: METADATA_BACKEND
+              value: postgres
+            - name: DATABASE_DSN
+              value: postgres://sifr:sifr@postgres:5432/sifr?sslmode=disable
+            - name: BLOB_BACKEND
+              value: s3
+            - name: S3_ENDPOINT
+              value: http://minio:9000
+            - name: S3_BUCKET
+              value: sifr
+            - name: S3_REGION
+              value: us-east-1
+            - name: S3_ACCESS_KEY_ID
+              value: minioadmin
+            - name: S3_SECRET_ACCESS_KEY
+              value: minioadmin
+            - name: S3_FORCE_PATH_STYLE
+              value: "true"
+            - name: AUTH_MODE
+              value: oidc
+            - name: OIDC_ISSUER
+              value: http://localhost:8090/realms/sifr
+            - name: OIDC_CLIENT_ID
+              value: sifr
+            - name: OIDC_CLIENT_SECRET
+              value: sifr-secret
+            - name: OIDC_REDIRECT_URI
+              value: http://localhost:8080/api/auth/callback
+            - name: FILE_STORAGE_DIR
+              value: /data/files
+            - name: DATA_DIR
+              value: /data
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  namespace: sifr
+spec:
+  selector:
+    app: sifr-app
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP
+      name: http

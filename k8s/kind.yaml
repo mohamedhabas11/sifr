@@ -1,0 +1,13 @@
+apiVersion: kind.x-k8s.io/v1alpha4
+kind: Cluster
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - port: 8090
+        protocol: TCP
+        name: keycloak
+        containerPort: 8080
+      - port: 8080
+        protocol: TCP
+        name: app
+        containerPort: 8080
