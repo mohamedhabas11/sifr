@@ -1,0 +1,128 @@
+---
+import InlineCss from '../components/InlineCss.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import {absoluteUrl, isSelfHosted, selfHostedTitle, siteHost, siteUrl} from '../lib/siteConfig.js';
+import {langs, type Alternates, type Lang} from '../lib/i18n.js';
+
+interface Props {
+    title: string;
+    description: string;
+    canonical?: string;
+    ogTitle?: string;
+    ogDescription?: string;
+    ogImage?: string;
+    ogImageAlt?: string;
+    ogType?: string;
+    ogUrl?: string;
+    robots?: string;
+    pageview?: boolean;
+    lang?: Lang;
+    alternates?: Alternates;
+}
+
+const selfHosted = isSelfHosted();
+
+const {
+    title: pageTitle,
+    description,
+    canonical,
+    ogTitle: pageOgTitle,
+    ogDescription = description,
+    ogImage = '/1time-og-main.png',
+    ogImageAlt = `${siteHost} — Encrypted One-Time Secret Links`,
+    ogType = 'website',
+    ogUrl = canonical ?? '/',
+    robots,
+    pageview = true,
+    lang = 'en',
+    alternates,
+} = Astro.props;
+
+const title = selfHosted ? selfHostedTitle : pageTitle;
+const ogTitle = selfHosted ? selfHostedTitle : (pageOgTitle ?? pageTitle);
+
+const canonicalHref = canonical ? absoluteUrl(canonical) : undefined;
+const ogImageAbsolute = absoluteUrl(ogImage);
+const ogUrlAbsolute = absoluteUrl(ogUrl);
+
+const orgSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${siteUrl}#organization`,
+    name: siteHost,
+    url: siteUrl,
+    description: 'Free encrypted one-time secret sharing with zero-knowledge architecture. Share passwords, API keys, and secrets via self-destructing links. No signup required, open source.',
+    logo: {
+        '@type': 'ImageObject',
+        url: absoluteUrl('/logo-512.png'),
+        width: 512,
+        height: 512,
+    },
+    sameAs: [
+        'https://github.com/shingrus/1time',
+        'https://www.npmjs.com/package/@1time/cli',
+    ],
+};
+
+const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: siteHost,
+    url: siteUrl,
+};
+---
+<!DOCTYPE html>
+<html lang={lang}>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#C2410C" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        {robots && <meta name="robots" content={robots} />}
+        {!selfHosted && canonicalHref && <link rel="canonical" href={canonicalHref} />}{!selfHosted && alternates && (
+            <Fragment>
+                {langs.map((code) => <link rel="alternate" hreflang={code} href={absoluteUrl(alternates[code])} />)}
+                <link rel="alternate" hreflang="x-default" href={absoluteUrl(alternates.en)} />
+            </Fragment>
+        )}
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta property="og:title" content={ogTitle} />
+        <meta property="og:description" content={ogDescription} />
+        <meta property="og:type" content={ogType} />
+        {selfHosted ? (
+            <meta name="twitter:card" content="summary" />
+        ) : (
+            <Fragment>
+                <meta property="og:url" content={ogUrlAbsolute} />
+                <meta property="og:image" content={ogImageAbsolute} />
+                <meta property="og:image:width" content="1200" />
+                <meta property="og:image:height" content="630" />
+                <meta property="og:image:alt" content={ogImageAlt} />
+                <meta name="twitter:card" content="summary_large_image" />
+            </Fragment>
+        )}
+        <meta name="twitter:title" content={ogTitle} />
+        <meta name="twitter:description" content={ogDescription} />
+        {!selfHosted && <meta name="twitter:image" content={ogImageAbsolute} />}
+        <InlineCss name="globals" />
+        {lang === 'ja' && <style is:inline>body{line-break:strict}h1,h2,h3,.share-title,.share-note{word-break:auto-phrase}</style>}
+        {!selfHosted && <script type="application/ld+json" set:html={JSON.stringify(orgSchema)} is:inline></script>}
+        {!selfHosted && <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} is:inline></script>}
+        <slot name="head" />
+    </head>
+    <body>
+        <div class="app-layout">
+            <Header lang={lang} alternates={alternates} />
+            <main class="app-main">
+                <slot />
+            </main>
+            <Footer lang={lang} alternates={alternates} />
+        </div>
+        {pageview && !selfHosted && <script is:inline src="/pv.js" defer></script>}
+    </body>
+</html>

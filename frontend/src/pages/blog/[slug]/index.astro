@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import InlineCss from '../../../components/InlineCss.astro';
+import NewMessageForm from '../../../components/NewMessageForm.astro';
+import {blogPosts, getBlogPost} from '../../../lib/blog-posts';
+
+export function getStaticPaths() {
+    return blogPosts.map((post) => ({
+        params: {slug: post.slug},
+    }));
+}
+
+const slug = Astro.params.slug!;
+const post = getBlogPost(slug);
+
+// defensive — getStaticPaths covers every slug, so this is unreachable in static build
+if (!post) {
+    return Astro.redirect('/404.html');
+}
+
+const canonical = `/blog/${post.slug}/`;
+const [beforeForm, afterForm] = post.html.split('<!--new-message-form-->');
+const hasForm = afterForm !== undefined;
+---
+<BaseLayout
+    title={post.title}
+    description={post.description}
+    canonical={canonical}
+    ogTitle={post.ogTitle}
+    ogDescription={post.ogDescription}
+    ogImageAlt={post.ogImageAlt}
+    ogType="article"
+>
+    {hasForm && <InlineCss slot="head" name="home" />}
+    <InlineCss slot="head" name="article" />
+    <script slot="head" type="application/ld+json" set:html={JSON.stringify(post.schemas)} is:inline></script>
+
+    {hasForm ? (
+        <>
+            <Fragment set:html={beforeForm} />
+            <NewMessageForm />
+            <Fragment set:html={afterForm} />
+        </>
+    ) : (
+        <Fragment set:html={post.html} />
+    )}
+</BaseLayout>
