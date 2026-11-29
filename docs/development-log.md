@@ -31,3 +31,12 @@
 - M3 — MVP wiring (handlers, recipient allow-list): pending.
 - M4 — kind dev stack + e2e suite (Dex, Postgres, local FS): pending execution.
 - M5 — MVP checkpoint: pending.
+
+## 2026-11-29 — Single-binary embed + security defaults
+
+- Implemented embedded frontend serving in the Go binary (`backend/webembed.go`, `backend/web.go`): serves Astro `frontend/build` assets from `go:embed`, with SPA/folder routing, 404 handling, immutable caching for `/_astro/*`, and safe security headers.
+- Added in-app security defaults: `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` (`no-referrer` on `/v/` and `/f/`), `Permissions-Policy`, and a restrictive CSP. Rate limiting/TLS/trusted-proxy remain reverse-proxy responsibilities.
+- Added `docs/security-reverse-proxy.md` and linked it from mkdocs nav; documented what Sifr enforces vs. what the edge/proxy must enforce.
+- Updated build path: `make build` now syncs `frontend/build` into `backend/webbuild` before `go build`; Dockerfile.backend is now a multi-stage build (frontend + Go + single runtime image).
+- Added ADR-011 (single binary with embedded frontend). AGENTS/deployment docs updated to reflect the single-binary direction.
+- Verification: `go build ./backend` passes in `golang:1.25-alpine` (Docker). Local host Go is too old for the module.

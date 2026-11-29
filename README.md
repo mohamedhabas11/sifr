@@ -61,12 +61,11 @@ cp .env.example .env
 docker compose up -d --pull always
 ```
 
-That gives you the app on `http://localhost:8080` (nginx + Go API). SQLite metadata and encrypted files are stored under `DATA_DIR`. If you'd rather build from source:
+That gives you the app on `http://localhost:8080` (single Go binary serving API + frontend). SQLite metadata and encrypted files are stored in the Docker volume by default. If you'd rather build from source:
 
 ```bash
 git clone https://github.com/mohamedhabas11/sifr.git && cd sifr
-cp .env.example .env
-docker compose -f docker-compose.dev.yml up -d --build
+docker compose -f docker/docker-compose.yml --profile sqlite up -d --build
 ```
 
 ### HTTPS
@@ -83,19 +82,19 @@ The container already sends a CSP, `X-Frame-Options` and a strict `Referrer-Poli
 
 ### Configuration
 
-Everything goes in `.env`. Change it and restart, there's nothing to rebuild.
+The single-binary image serves API + frontend on `:8080`. Configure storage and listen address via environment variables / config file (see `sifr.yaml` and `docs/security-reverse-proxy.md`).
 
-| Variable | Default | |
+Key variables (current implementation):
+
+| Variable | Default | Notes |
 |---|---|---|
-| `APP_PORT` | `8080` | Port on the host |
-| `DATA_DIR` | `./data` | SQLite database and encrypted files |
-| `TRUSTED_PROXIES` | the container's Docker network | Proxy addresses or CIDRs whose forwarded visitor IP is believed; `none` trusts nobody |
-| `REAL_IP_HEADER` | `X-Forwarded-For` | `CF-Connecting-IP` behind Cloudflare |
-| `RATE_LIMIT` | `on` | `off` disables API rate limits |
-| `RATE_LIMIT_WRITE` / `_UPLOAD` / `_READ` | `45r/m` / `120r/m` / `60r/m` | Per visitor: secrets created / file chunks (a 250 MB file is 63) / secrets and files opened |
-| `BACKEND_UPSTREAM` | `backend:8080` | Where nginx sends `/api/` |
+| `LISTEN_ADDR` | `0.0.0.0:8080` | Listen address inside the container/process |
+| `FILE_STORAGE_DIR` | `/var/lib/sifr/files` | Local encrypted blob storage |
+| `STORAGE_BACKEND` | `sqlite` | `sqlite` \| `postgres` \| `redis` (legacy) |
+| `BLOB_BACKEND` | `local` | `local` \| `s3` |
+| `STORAGE_DATABASE` / `DATABASE_DSN` | backend-specific | SQLite path or Postgres DSN |
 
-If your proxy runs on another machine, add its address to `TRUSTED_PROXIES`, and never a whole private range like `10.0.0.0/8`: users on an internal network could then fake their IP to get around the limits.
+Sifr does **not** enforce in-app rate limiting or TLS. For production, put a reverse proxy in front and follow [Security & Reverse Proxy](docs/security-reverse-proxy.md).
 
 ### Upgrading
 

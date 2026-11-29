@@ -45,7 +45,9 @@ nav:
       - AI Implementation Spec: ai-implementation-spec.md
   - Audit:
       - Phase 0: phase0-audit.md
-  - Operations: vm-deployment.md
+  - Operations:
+      - VM Deployment: vm-deployment.md
+      - Security & Reverse Proxy: security-reverse-proxy.md
   - MVP Plan: mvp-plan.md
   - Development Log: development-log.md
 

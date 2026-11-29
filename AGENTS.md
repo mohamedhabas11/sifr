@@ -3,10 +3,10 @@
 ## Overview
 
 - Go backend lives in `backend/`.
-- Redis stores one-time secret metadata and counters.
-- `FILE_STORAGE_DIR` stores encrypted uploaded files on disk as `*.enc` blobs.
-- File shares use Redis for one-time metadata plus disk storage for the encrypted blob itself.
+- SQLite (default) or PostgreSQL stores secret metadata and counters; no Redis is required for the MVP runtime.
+- `FILE_STORAGE_DIR` stores encrypted uploaded files on disk as `*.enc` blobs (local blob backend). S3-compatible blob storage is supported by the storage abstraction.
 - Astro frontend lives in `frontend/` and builds static HTML into `frontend/build`.
+- The production artifact is a **single Go binary** with the frontend embedded (`go:embed`). A reverse proxy is optional but recommended for production; see `docs/security-reverse-proxy.md`.
 
 ## How It Works (zero-knowledge protocol)
 
@@ -25,7 +25,10 @@ The server never sees plaintext or the decryption key. All crypto is client-side
 
 - Entry point: `backend/main.go`
 - HTTP handlers: `backend/handlers.go`
-- Redis access: `backend/storage.go`
+- Web/static serving (embedded frontend): `backend/web.go`, `backend/webembed.go`
+- Storage selection and shared logic: `backend/storage.go`
+- Metadata stores: `backend/sqlite.go`, `backend/postgres.go` (legacy `backend/redisstore.go` still exists during migration)
+- Blob stores: `backend/blobstore.go`
 - File upload/download API endpoints live in `backend/handlers.go` as `/api/saveFile` and `/api/getFile`.
 - **Chunked uploads.** `/api/saveFile?u=<upload id>&i=<index>&n=<count>` is the same endpoint, so the Cloudflare `/api/*` allowlist is unchanged. Each request carries one 4 MiB slice of the unchanged encrypted blob, so the stored `.enc` is byte-identical and readers are unaffected. Only the request completing all `n` slices returns `newId`. A slice index accepts only the bytes first sent for it; resends are idempotent, and one arriving during completion gets `503 {"status":"retry"}`. Unfinished uploads expire 1 h after the last slice. Clients fall back to one request when an early slice returns `newId`.
 - `/api/secretStatus` (`apiSecretStatus` in `backend/handlers.go`) is a **non-consuming** batch existence check used by the Outbox / "My Secrets" page — it reads whether ids still exist and never deletes.
@@ -34,19 +37,17 @@ The server never sees plaintext or the decryption key. All crypto is client-side
 - `/api/get` and `/api/getFile` validate the id and hashed-key **shapes** (`isValidStorageID`, `isValidHashedKey`) before any Redis key is built. Malformed input is answered with the same statuses the storage layer would return (`no message` / `wrong key`), deliberately introducing no new response shape — see the exporter coupling under "Analytics & Ops Scripts".
 - Stored text/file counters and their respective view/download distributions are each written together — see "View-counter stats" below.
 - Uploaded encrypted files are written to `FILE_STORAGE_DIR/<id>.enc` and the Redis record stores the path plus hashed key.
-- `backend/storage.go` runs a file janitor every 2 hours and deletes expired `*.enc` files based on file mtime.
-- Stored file counters use Redis keys `stats:stored:file:total` and `stats:stored:file:day:YYYYMMDD`.
-- **View-counter stats:** text uses `stats:views:total:<views>` and `stats:views:day:YYYYMMDD:<views>`; files use `stats:views:file:total:<downloads>` and `stats:views:file:day:YYYYMMDD:<downloads>`. Lifetime keys do not expire; daily keys use `statsHistoryTTL` (60 days). Bucket `1` is recorded for both. Each distribution is written in the same `TxPipelined` as its stored-item counters so the denominator stays exactly aligned with the buckets.
-- Stats are recorded by `saveToStorage` **after** a confirmed `SetNX`, and are **best-effort**: a counter failure is logged and must never fail a stored secret or inflate totals with saves that never landed.
-- The backend listens on `127.0.0.1:8080`.
-- Required env:
-  - `FILE_STORAGE_DIR=/absolute/path/to/encrypted-files`
-  - `REDISHOST=127.0.0.1:6379`
-  - `REDISPASS=`
-- Optional env:
-  - `LISTEN_ADDR=127.0.0.1:8080`
+- Expired encrypted blobs are cleaned up by the file janitor (every 2 hours, based on file mtime) in the local blob backend.
+- The backend listens on `127.0.0.1:8080` by default.
+- Key env vars (current implementation):
+  - `FILE_STORAGE_DIR` — local blob storage directory (required for local blob backend)
+  - `STORAGE_BACKEND` — `sqlite` (default) | `postgres` | `redis` (legacy)
+  - `STORAGE_DATABASE` / `DATABASE_DSN` — SQLite path or Postgres DSN depending on backend
+  - `BLOB_BACKEND` — `local` (default) | `s3`
+  - `S3_*` — S3/MinIO settings when `BLOB_BACKEND=s3`
+  - `LISTEN_ADDR` — optional listen address override
 
-Run locally:
+Run locally (API only, no embedded frontend build required if you run frontend dev separately):
 
 ```bash
 go run ./backend
@@ -60,7 +61,8 @@ GOCACHE=/tmp/go-cache go test ./backend/...
 make build
 ```
 
-- `make build` builds the frontend production bundle into `frontend/build` and the backend binary into `bin/sifr-api`.
+- `make build` builds the frontend production bundle into `frontend/build`, syncs it into `backend/webbuild`, and builds the single backend binary into `bin/sifr-api`.
+- When running behind a reverse proxy, see `docs/security-reverse-proxy.md` for edge responsibilities (TLS, rate limiting, trusted proxies, body/time limits).
 
 ## CLI
 
@@ -230,25 +232,16 @@ The frontend builds in two editions from the same source.
 
 ## Deployment
 
-- Frontend production build output: `frontend/build` (static HTML files per route)
-- Backend production binary from `make build`: `bin/sifr-api` (local and Docker builds only; the production host runs the release build below).
-- Example nginx config: `configs/nginx/sifr.conf`
-- nginx serves frontend statics and proxies `/api` to the Go app on the upstream `sifr_backend`: `127.0.0.1:8080` or `:8081`, whichever `/etc/nginx/conf.d/sifr-live.conf` links to (`configs/nginx/upstream-8080.conf` / `upstream-8081.conf`).
-- Production deploy flow: push a `deploy-*` tag on a master commit → `.github/workflows/deploy.yml` tests, builds and publishes `sifr-release.tar.gz` (`sifr-api` + `frontend/`) with its `.sha256` to the rolling release `deploy` → `sifr-deploy-update.timer` on the host runs `scripts/sifr-deploy-update` every 2 minutes → it starts the new backend on the idle port (`sifr@8080` / `sifr@8081`), waits for `/healthz` to answer `ok <version>`, switches the live link, reloads nginx, and stops the old instance → then it installs the frontend into `/var/www/sifr` (7-day retention of retired `/_astro` files) and purges Cloudflare. The old instance drains in-flight transfers for up to 15 minutes (`TimeoutStopSec=16min`); until it exits the updater does nothing. Releases live in `/opt/sifr/releases/<sha256>` (3 kept), state in `/var/lib/sifr/state`.
-- Rollback: push a new `deploy-*` tag on an older master commit.
-- `scripts/update_vm.sh` only provisions (packages, user, env file, nginx config, units, timer). One-time migration from the old single `sifr.service`: run `sudo ./scripts/update_vm.sh` once; the first release then switches over with no downtime and retires the old unit. That first switch cuts in-flight transfers once (the old binary has no graceful shutdown), so run the migration at a quiet hour.
-- nginx upload ceiling is `100m` in both `configs/nginx/sifr.conf` and `docker/nginx/default.conf.template` equal to the backend's `maxFileUploadBodyBytes` and to Cloudflare Free's 100 MiB edge cap — none of the three may move alone. Upload/download timeouts on `/api/saveFile` and `/api/getFile` are `10m`. Chunked uploads make the upload side per 4 MiB request; the download side still needs roughly 3.4 Mbit/s sustained for 250 MB.
-- `/api/saveFile` has its own `api_upload` zone (120 r/m, burst 63) in both nginx configs: a 250 MB file is 63 chunk requests, which `api_write` (45 r/m, burst 10) would throttle. Keep the burst at least `maxFileChunks`.
-- `/api/secretStatus` uses the `api_stats` zone (240 r/m, burst 30) in both nginx configs, so My Secrets polling cannot use up the `api_read` allowance of `/api/get` and `/api/getFile`.
-- Host nginx has an exact `/f/` location with the same sensitive-header treatment as `/v/`.
-- The docker nginx (`docker/nginx/`) sends the production security headers from `docker/nginx/snippets/`, without HSTS: TLS is the self-hoster's reverse proxy's job. Its `/v/` and `/f/` use `try_files /v/index.html =404`. `$uri/` would make the directory index redirect internally into `location /`, which drops the no-referrer headers.
-- `docker/nginx/30-sifr-config.sh` writes the docker real-IP config and the rate-limit zones at container start from `TRUSTED_PROXIES`, `REAL_IP_HEADER`, `RATE_LIMIT`, `RATE_LIMIT_WRITE`, `RATE_LIMIT_UPLOAD` and `RATE_LIMIT_READ`. Its defaults match the rates above. Bursts are fixed in the script.
-- With `TRUSTED_PROXIES` empty, the script trusts only the subnets the container is attached to (read from `/proc/net/route` and `/proc/net/if_inet6`). Never default to all private ranges: on an internal network every user has a private address and could then fake `X-Forwarded-For` to bypass the limits and the access log. The script's awk avoids `^`, because busybox builds without math support reject it.
-- The nginx `try_files` directive includes `$uri/index.html` for static trailing-slash routes.
+- **Primary shape (ADR-011):** single Go binary with the frontend embedded. Build with `make build` (builds frontend, syncs to `backend/webbuild`, compiles `bin/sifr-api`).
+- **VM install target:** place `sifr` binary + `sifr.yaml` + data directory, run under systemd. A reverse proxy is optional for simple internal use and recommended for production. See `docs/security-reverse-proxy.md`.
+- **Container target:** multi-stage Docker build produces a single-process image serving API + frontend.
+- **Reverse proxy:** Sifr enforces safe in-app defaults (security headers, cache, no-referrer on `/v/`,`/f/`), but TLS, rate limiting, trusted-proxy/real-IP handling, edge body/time limits, WAF/DDoS and HSTS belong at the proxy. Reference configs exist in `configs/nginx/` and `docker/nginx/`.
+- **Limits to keep aligned:** frontend plaintext file limit, backend `maxFileSize`, and the edge/body/upload limits. Single-request uploads are capped by `maxFileUploadBodyBytes` (100 MiB); chunked uploads use 4 MiB slices up to the 250 MB logical file limit.
+- Legacy split deploy scripts/configs (`scripts/update_vm.sh`, `sifr-deploy-update*`, nginx-static+proxy flow) remain in the repo during transition; prefer the single-binary path for new deployments.
 
 ## Important Behavior
 
 - The Astro frontend uses the JSON API routes under `/api`.
 - Each route generates its own `index.html` with full pre-rendered content and unique meta tags for SEO.
-- File links are one-time and currently use the SPA `/f/` flow.
-- File downloads are consumed when an authorized fetch reserves one allowed download. The Redis record is decremented while downloads remain and deleted before the final transfer; the disk blob is removed after the final stream attempt.
+- File links are one-time by default and currently use the SPA `/f/` flow.
+- File downloads are consumed when an authorized fetch reserves one allowed download. Metadata is decremented while views/downloads remain and removed on final consumption; the blob is removed after the final stream attempt.

@@ -1,22 +1,33 @@
-FROM golang:1.25-alpine AS builder
+# syntax=docker/dockerfile:1
 
+ARG NODE_VERSION=26.1.0
+ARG ALPINE_VERSION=3.23
+ARG GO_VERSION=1.25-alpine
+
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS frontend-builder
+ARG NPM_VERSION=11.12.1
+# Default to the self-hosted edition for single-binary/VM images.
+ARG SELF_HOSTED=true
+ENV SELF_HOSTED=${SELF_HOSTED}
+WORKDIR /src/frontend
+RUN npm install -g npm@${NPM_VERSION}
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM golang:${GO_VERSION} AS backend-builder
 WORKDIR /src
-
 COPY go.mod go.sum ./
 RUN go mod download
-
 COPY backend ./backend
+COPY --from=frontend-builder /src/frontend/build ./backend/webbuild
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-w -s" -o /out/sifr-api ./backend
 
 FROM alpine:3.21
-
 RUN apk add --no-cache ca-certificates && mkdir -p /var/lib/sifr/files
-
-COPY --from=builder /out/sifr-api /usr/local/bin/sifr-api
-
+COPY --from=backend-builder /out/sifr-api /usr/local/bin/sifr-api
 ENV LISTEN_ADDR=0.0.0.0:8080
 ENV FILE_STORAGE_DIR=/var/lib/sifr/files
-
 EXPOSE 8080
-
 CMD ["sifr-api"]

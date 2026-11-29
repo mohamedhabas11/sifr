@@ -1,42 +1,42 @@
-# VM deployment (Ubuntu/Debian)
+# VM deployment
 
-How sifr itself is deployed, without Docker: two Go instances under systemd
-(`sifr@8080`, `sifr@8081`) behind host nginx (`configs/nginx/sifr.conf`), switched
-blue/green by a puller. For your own instance, the
-[Docker Compose setup](../README.md#self-hosting) is simpler.
+Sifr's target VM install is simple: **one binary, one config file, one data directory**.
 
-```bash
-# First time on a fresh host. Note `sudo env` — a plain `sudo VAR=... ./script`
-# is refused by the default sudoers, and the install would silently end up with
-# empty values.
-sudo env REDIS_PASS=... ./scripts/update_vm.sh --init
+## Quick start (single binary)
 
-# After changing nginx config, systemd units or the updater script.
-sudo ./scripts/update_vm.sh
-```
-
-`update_vm.sh` only provisions: packages (on `--init`), the service user,
-`/etc/sifr/env`, the nginx config, the units and the `sifr-deploy-update.timer`.
-It does not install the backend or the static site.
-
-To deploy, push a `deploy-*` tag on a master commit:
+1. Build or download the `sifr`/`sifr-api` binary for your platform.
+2. Create a config file (see `sifr.yaml`) and a data directory.
+3. Run the binary under systemd (or any process supervisor).
 
 ```bash
-git tag deploy-2026-11-15 origin/master
+# Example
+sudo mkdir -p /etc/sifr /var/lib/sifr/files
+sudo cp sifr-api /usr/local/bin/sifr-api
+sudo cp sifr.yaml /etc/sifr/sifr.yaml
+sudo cp configs/systemd/sifr.service /etc/systemd/system/sifr.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now sifr
 ```
+
+The binary serves both the API and the embedded frontend. Put a reverse proxy in front for TLS, rate limiting, trusted-proxy handling and edge hardening — see [Security & Reverse Proxy](security-reverse-proxy.md).
+
+## Configuration
+
+- Config file: `/etc/sifr/sifr.yaml` (or path via `SIFR_CONFIG` / `--config`, as implemented).
+- Environment variables override config values for container/k8s deployments.
+- Minimal SQLite/local setup needs only a listen address and data paths.
+
+## Reverse proxy
+
+A reverse proxy is optional for local/internal use and recommended for production. Sifr enforces safe in-app defaults (security headers, cache headers, no-referrer on `/v/` and `/f/`), but does **not** enforce in-app rate limiting or TLS. See [Security & Reverse Proxy](security-reverse-proxy.md).
+
+## Health check
 
 ```bash
-git push origin deploy-2026-11-15
+curl -fsS http://127.0.0.1:8080/healthz
+# ok <version>
 ```
 
-`.github/workflows/deploy.yml` publishes the build to the GitHub release `deploy`.
-Within about 2 minutes the timer's `scripts/sifr-deploy-update` starts it on the idle
-port, waits for `/healthz`, switches nginx, lets the old instance drain for up to
-15 minutes, then installs the static site and purges Cloudflare. To roll back, tag an
-older master commit. Follow it with `journalctl -u sifr-deploy-update`.
+## Legacy split deploy
 
-`--init` will **not** overwrite `/etc/sifr/env` on a later run, so if the first
-attempt captured the wrong values, edit `/etc/sifr/env` directly and restart the
-live instance (`systemctl restart sifr@<port>`, the port `/etc/nginx/conf.d/sifr-live.conf`
-points to). No run reads secrets from the command line afterwards, so a deploy
-cannot clear a secret by forgetting to pass it.
+The repo still contains legacy split-deploy artifacts (`scripts/update_vm.sh`, `scripts/sifr-deploy-update`, nginx static+proxy configs, systemd blue/green units). These are from the pre-embed deployment shape and should be treated as transitional until the single-binary release flow replaces them.

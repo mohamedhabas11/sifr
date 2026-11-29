@@ -76,6 +76,12 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/", apiHandler)
 	mux.HandleFunc("/healthz", healthHandler)
+	if webFS, ok := embeddedWebFS(); ok {
+		mux.Handle("/", webHandler(webFS))
+		log.Printf("embedded frontend: enabled")
+	} else {
+		log.Printf("embedded frontend: not available (build frontend into backend/webbuild)")
+	}
 	srv := &http.Server{Addr: opts.listenAddr, Handler: mux}
 
 	stop := make(chan os.Signal, 1)

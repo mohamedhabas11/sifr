@@ -324,3 +324,42 @@ Prefer a dedicated Entra application role assigned to the intended user/group po
 ### Revisit when
 
 The organization has a standard group-based authorization integration that provides reliable overage handling and revocation semantics.
+
+---
+
+## ADR-011: Ship a single binary with the embedded frontend
+
+**Status:** Accepted — decided 2026-11-29; implementation in progress
+
+### Context
+
+The current deployment shape splits the Go API, a separately built frontend tarball/static directory, and nginx serving static files while proxying `/api/*`. This makes VM upgrades fiddly (frontend sync, `_astro` retention, nginx reload) and requires Node/nginx as deployment dependencies even for simple self-hosting.
+
+Sifr's target audience includes self-hosters who want a simple VM install: drop a binary, write a config, start a service. A reverse proxy is optional and a sysadmin choice.
+
+### Decision
+
+- Build the Astro frontend and embed it into the Go binary (`go:embed`) at build time.
+- The Go binary serves both `/api/*` and the frontend (static assets, SPA/folder routing, 404).
+- The binary provides safe in-app security defaults (security headers, cache headers, no-referrer on `/v/` and `/f/`).
+- Rate limiting, TLS, trusted-proxy/real-IP handling, edge body limits, WAF/DDoS controls, and HSTS remain reverse-proxy responsibilities; document them in `docs/security-reverse-proxy.md`.
+- For VM releases, publish platform binaries and checksums plus a sample `sifr.yaml` and systemd unit. For containers, publish a single-process image.
+
+### Rationale
+
+- One artifact for VM installs: binary + config + data dir.
+- Boring upgrades: replace binary, restart service. Rollback is the previous binary.
+- Nginx becomes optional, not load-bearing for basic operation.
+- Single container/process is simpler for compose/k8s.
+- `modernc.org/sqlite` keeps `CGO_ENABLED=0` viable.
+
+### Consequences
+
+- `go build` requires frontend assets to be present at embed time (Makefile/Dockerfile handle this; a minimal placeholder keeps plain `go build` working).
+- The Go server must maintain parity for security headers and cache behavior that nginx previously provided.
+- In-app rate limiting is not implemented; production deployments must use a reverse proxy or edge rate limiting.
+- The old split nginx+frontend+backend deploy path should be deprecated once the single-binary path is validated.
+
+### Revisit when
+
+The frontend becomes too large to embed comfortably, or an independent frontend CDN/deploy cadence is needed.

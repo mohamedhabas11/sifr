@@ -1,6 +1,8 @@
 /sifr
 /bin/
 /frontend/build/
+/backend/webbuild/*
+!/backend/webbuild/index.html
 /frontend/.next/
 /frontend/node_modules/
 /.idea/

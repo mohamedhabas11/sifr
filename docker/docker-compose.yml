@@ -1,13 +1,12 @@
-# Sifr — self-hosted deployment.
+# Sifr — self-hosted deployment (single-binary).
 #
 # Storage topology is selected with compose profiles:
-#   docker compose --profile sqlite up -d        # default: SQLite metadata + local blob store
-#   docker compose --profile postgres up -d     # PostgreSQL metadata + local blob store
-#   docker compose --profile s3 up -d           # PostgreSQL metadata + S3 blob store
+#   docker compose --profile sqlite up -d        # SQLite metadata + local blob store
+#   docker compose --profile postgres up -d      # PostgreSQL metadata + local blob store
+#   docker compose --profile s3 up -d            # PostgreSQL metadata + S3 blob store
 #
-# Backend selection inside the app service:
-#   METADATA_BACKEND=sqlite|postgres   (default: sqlite; set DATABASE_DSN for postgres)
-#   BLOB_BACKEND=local|s3              (default: local; set S3_* for s3)
+# The app serves both API and frontend. Put a reverse proxy in front for TLS,
+# rate limiting and production hardening (see docs/security-reverse-proxy.md).
 
 services:
   app:
@@ -19,16 +18,13 @@ services:
     environment:
       LISTEN_ADDR: 0.0.0.0:8080
       FILE_STORAGE_DIR: /data/files
-      METADATA_BACKEND: sqlite
+      STORAGE_BACKEND: sqlite
       BLOB_BACKEND: local
-      APP_PORT: "8080"
-      RATE_LIMIT: "on"
-      RATE_LIMIT_WRITE: "45r/m"
-      RATE_LIMIT_UPLOAD: "120r/m"
-      RATE_LIMIT_READ: "60r/m"
+    ports:
+      - "8080:8080"
     volumes:
       - sifr-data:/data
-      - ./sifr.yaml:/etc/sifr/sifr.yaml:ro
+      - ../sifr.yaml:/etc/sifr/sifr.yaml:ro
 
   postgres:
     image: postgres:16-alpine
@@ -48,17 +44,6 @@ services:
     command: server /data --console-address ":9001"
     volumes:
       - s3-data:/data
-
-  nginx:
-    build:
-      context: ..
-      dockerfile: Dockerfile.web
-    profiles: ["sqlite", "postgres", "s3"]
-    restart: unless-stopped
-    depends_on:
-      - app
-    ports:
-      - "8080:8080"
 
 volumes:
   postgres-data:
