@@ -99,5 +99,8 @@ export default defineConfig({
     compressHTML: true,
     vite: {
         plugins: [devApiProxy()],
+        server: {
+            allowedHosts: ['host.docker.internal', 'localhost', '127.0.0.1'],
+        },
     },
 });
