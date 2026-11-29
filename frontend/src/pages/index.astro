@@ -7,8 +7,8 @@ import {pageAlternates} from '../lib/i18n.js';
 
 const selfHosted = isSelfHosted();
 
-const title = `One-Time Secret: Send Passwords & Files via One-Time Link`;
-const description = 'Send a password, API key or file as a one-time secret link. Encrypted in your browser, opened once, then deleted. Free, no signup, open source.';
+const title = `sifr — zero-knowledge one-time secret sharing`;
+const description = 'Share a password, API key, or file with a one-time link. Encrypted in your browser, opened once, then gone. Free, open source, self-hostable.';
 
 const jsonLd = {
     '@context': 'https://schema.org',
@@ -29,7 +29,7 @@ const jsonLd = {
     canonical="/"
     alternates={pageAlternates.home}
     ogImage="/sifr-og-main.png"
-    ogImageAlt={`${siteHost} — One-time link to share passwords, API keys, and files`}
+    ogImageAlt={`${siteHost} — zero-knowledge one-time secret sharing`}
 >
     <InlineCss slot="head" name="home" />
     {!selfHosted && <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline></script>}
@@ -37,7 +37,7 @@ const jsonLd = {
     <div class="share-flow-page">
         <nav class="share-mode-nav" aria-label="Choose sharing mode">
             <a href="/" class="share-mode-link share-mode-link-active">Text secret</a>
-            <a href="/secure-file-sharing/" class="share-mode-link">One-time file</a>
+            <a href="/secure-file-sharing/" class="share-mode-link">File</a>
         </nav>
 
         <NewMessageForm />
@@ -48,12 +48,11 @@ const jsonLd = {
 
         {!selfHosted && (
         <section class="seo-section">
-            <h1>Share a One-Time Secret with an Encrypted, Self-Destructing Link</h1>
+            <h1>Share secrets that vanish after reading</h1>
             <p>
-                A one-time secret link carries a password, API key, or file to one person, once —
-                after that it is permanently deleted. {siteHost} is free and open source, and encrypts
-                everything in your browser using AES-256-GCM, so the server never sees your data. For a
-                text secret that a few people need, choose 3, 5, or 10 views instead. No signup required.
+                sifr sends a password, API key, or file as an encrypted one-time link — opened once,
+                then permanently deleted. Everything is encrypted in your browser with AES-256-GCM;
+                the server never sees your data. Free, open source, self-hostable.
             </p>
             <p>
                 Use it to <a href="/share-password-securely/">share passwords securely</a>, send

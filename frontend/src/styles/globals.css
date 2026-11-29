@@ -116,13 +116,15 @@ body {
 
 .app-logo-text {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: 28px;
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 
-.app-logo-text span {
-  color: var(--accent);
+.app-logo-mark {
+  display: block;
+  flex-shrink: 0;
 }
 
 .app-nav {
@@ -143,7 +145,7 @@ body {
 
 .app-nav a:hover {
   color: var(--text);
-  background: rgba(28, 25, 23, 0.04);
+  background: rgba(232, 230, 225, 0.06);
 }
 
 .app-nav a.active {
