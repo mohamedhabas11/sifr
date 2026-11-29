@@ -129,8 +129,9 @@ func getRedisClient() *redis.Client {
 // MVP blueprint); PostgreSQL + S3 are selected through configuration.
 var (
 	metadataStoreOnce sync.Once
-	metadataStoreValue MetadataStore
-	blobStoreValue     BlobStore
+	blobStoreOnce     sync.Once
+	metadataStore     MetadataStore
+	blobStore         BlobStore
 )
 
 func getMetadataStore() MetadataStore {
@@ -148,7 +149,7 @@ func getMetadataStore() MetadataStore {
 				log.Printf("storage: sqlite metadata store failed to open")
 				return
 			}
-			metadataStoreValue = store
+			metadataStore = store
 		case "postgres":
 			dsn := strings.TrimSpace(os.Getenv("DATABASE_DSN"))
 			if dsn == "" {
@@ -168,9 +169,9 @@ func getMetadataStore() MetadataStore {
 				log.Printf("storage: postgres metadata store failed to open")
 				return
 			}
-			metadataStoreValue = store
+			metadataStore = store
 		case "redis":
-			metadataStoreValue = NewRedisMetadataStore(getRedisClient(), blob)
+			metadataStore = NewRedisMetadataStore(getRedisClient(), blob)
 		default:
 			log.Printf("storage: unknown metadata backend %q, falling back to sqlite", os.Getenv("STORAGE_BACKEND"))
 			db, err := sql.Open("sqlite", sqliteDatabasePath())
@@ -183,33 +184,39 @@ func getMetadataStore() MetadataStore {
 				log.Printf("storage: sqlite metadata store failed to open")
 				return
 			}
-			metadataStoreValue = store
+			metadataStore = store
 		}
 	})
-	return metadataStoreValue
+	return metadataStore
 }
 
 func getBlobStore() BlobStore {
-	blobBackend := strings.TrimSpace(os.Getenv("BLOB_BACKEND"))
-	if blobBackend == "" {
-		blobBackend = "local"
-	}
-	if blobBackend == "s3" {
-		bucket := strings.TrimSpace(os.Getenv("S3_BUCKET"))
-		if bucket == "" {
-			bucket = strings.TrimSpace(os.Getenv("S3_BUCKET_NAME"))
+	blobStoreOnce.Do(func() {
+		blobBackend := strings.TrimSpace(os.Getenv("BLOB_BACKEND"))
+		if blobBackend == "" {
+			blobBackend = "local"
 		}
-		if bucket == "" {
-			return NewLocalBlobStore(fileStorageDir)
+		if blobBackend == "s3" {
+			bucket := strings.TrimSpace(os.Getenv("S3_BUCKET"))
+			if bucket == "" {
+				bucket = strings.TrimSpace(os.Getenv("S3_BUCKET_NAME"))
+			}
+			if bucket == "" {
+				blobStore = NewLocalBlobStore(fileStorageDir)
+				return
+			}
+			client, err := newS3Client()
+			if err != nil {
+				log.Printf("storage: s3 client error: %v", err)
+				blobStore = NewLocalBlobStore(fileStorageDir)
+				return
+			}
+			blobStore = NewS3BlobStore(client, bucket)
+			return
 		}
-		client, err := newS3Client()
-		if err != nil {
-			log.Printf("storage: s3 client error: %v", err)
-			return NewLocalBlobStore(fileStorageDir)
-		}
-		return NewS3BlobStore(client, bucket)
-	}
-	return NewLocalBlobStore(fileStorageDir)
+		blobStore = NewLocalBlobStore(fileStorageDir)
+	})
+	return blobStore
 }
 
 // sqliteDatabasePath resolves the embedded SQLite metadata file.
@@ -253,32 +260,15 @@ error in case of failure
 // round-trip. Counting happens only after the record is safely written, so a
 // stats failure can neither discard the secret nor inflate the totals with saves
 // that never landed.
+// saveToStorage stores an encrypted secret through the selected metadata
+// store and returns the new storage id. Stats are a side effect of the save and
+// are recorded by the store itself.
 func saveToStorage(value interface{}, duration time.Duration, views int) (newKey string, err error) {
-	client := getRedisClient()
-
-	for attempt := 0; attempt < maxStorageIDAttempts; attempt++ {
-		newKey, err = generateStorageID()
-		if err != nil {
-			return "", err
-		}
-
-		ok, setErr := client.SetNX(getStoreKey(newKey), value, duration).Result()
-		if setErr != nil {
-			return "", setErr
-		}
-		if ok {
-			if DEBUG {
-				log.Printf("Got new key storage: %v", newKey)
-			}
-			// Stats are best-effort: never fail a secret we already stored.
-			if statsErr := incrementStoredSecretCountersFunc(views, time.Now().UTC()); statsErr != nil {
-				log.Printf("incrementStoredSecretCounters error: %v", statsErr)
-			}
-			return newKey, nil
-		}
+	stored, ok := value.([]byte)
+	if !ok {
+		return "", errors.New("saveToStorage: stored value must be JSON bytes")
 	}
-
-	return "", errStorageIDCollision
+	return getMetadataStore().SaveMessage(context.Background(), stored, duration, views)
 }
 
 // Generates uniq id storageIDByteLen length
@@ -330,20 +320,25 @@ func getFileStoreKey(key string) string {
 }
 
 // secretsExist reports which of the given ids still have a stored secret, in a
-// single pipelined round-trip. A secret may live in either the message store or
-// the file store, so each id is checked against both keys with one EXISTS; the
-// id is present if either key exists. Duplicate and empty ids are ignored. This
-// is read-only — it never mutates or consumes a secret.
+// single round-trip per id. A secret may live in either the message store or the
+// file store, so each id is checked against both keys with one EXISTS; the id is
+// present if either key exists. Duplicate and empty ids are ignored. This is
+// read-only — it never mutates or consumes a secret.
 //
 // EXISTS rather than GET: this runs on a timer for up to maxStatusIDs secrets
 // at once, and nothing here needs the record body.
 func secretsExist(ids []string) (map[string]bool, error) {
+	return getMetadataStore().SecretsExist(context.Background(), ids)
+}
+
+// secretsExistWithClient is the Redis-backed implementation of the existence
+// check, kept for the in-process Redis adapter.
+func secretsExistWithClient(client *redis.Client, ids []string) (map[string]bool, error) {
 	result := make(map[string]bool, len(ids))
 	if len(ids) == 0 {
 		return result, nil
 	}
 
-	client := getRedisClient()
 	pipe := client.Pipeline()
 	cmds := make(map[string]*redis.IntCmd, len(ids))
 	for _, id := range ids {
@@ -522,7 +517,7 @@ func reserveFileDownload(key string, hashedKey string) (FileDownloadReservation,
 	if !isValidHashedKey(hashedKey) {
 		return FileDownloadReservation{}, "wrong key", nil
 	}
-	return reserveFileDownloadWithClient(getRedisClient(), key, hashedKey)
+	return getMetadataStore().ReserveFileDownload(context.Background(), key, hashedKey)
 }
 
 func reserveFileDownloadWithClient(client *redis.Client, key string, hashedKey string) (reservation FileDownloadReservation, status string, err error) {
@@ -715,7 +710,7 @@ func consumeMessageFromStorage(key string, hashedKey string) (storedMessage Stor
 		status = "wrong key"
 		return
 	}
-	return consumeMessageFromStorageWithClient(getRedisClient(), key, hashedKey)
+	return getMetadataStore().ConsumeMessage(context.Background(), key, hashedKey)
 }
 
 func consumeMessageFromStorageWithClient(client *redis.Client, key string, hashedKey string) (storedMessage StoredMessage, viewsLeft int, expiresInSeconds int, status string, err error) {

@@ -262,7 +262,7 @@ func getFileViewsDayKey(views int, now time.Time) string {
 }
 
 func incrementStoredSecretCounters(views int, now time.Time) error {
-	return incrementStoredSecretCountersWithClient(getRedisClient(), views, now)
+	return getMetadataStore().IncrementStoredSecrets(context.Background(), views, now)
 }
 
 // incrementStoredSecretCountersWithClient records, in a SINGLE round-trip, both
@@ -283,7 +283,7 @@ func incrementStoredSecretCountersWithClient(client *redis.Client, views int, no
 }
 
 func incrementStoredFileCounters(views int, now time.Time) error {
-	return incrementStoredFileCountersWithClient(getRedisClient(), views, now)
+	return getMetadataStore().IncrementStoredFiles(context.Background(), views, now)
 }
 
 func incrementStoredFileCountersWithClient(client *redis.Client, views int, now time.Time) error {
@@ -322,7 +322,7 @@ func incrementStoredCountersWithClient(
 }
 
 func flushCounters(pending pendingCounters, now time.Time) error {
-	return flushCountersWithClient(getRedisClient(), pending, now)
+	return getMetadataStore().FlushCounters(context.Background(), pending, now)
 }
 
 func flushCountersWithClient(client *redis.Client, pending pendingCounters, now time.Time) error {
@@ -348,13 +348,7 @@ func flushCountersWithClient(client *redis.Client, pending pendingCounters, now 
 }
 
 func getOverallStoredCounterFromRedis(kind storedCounterKind) (int64, error) {
-	client := getRedisClient()
-	total, err := client.Get(getStoredCounterTotalKey(kind)).Int64()
-	if err == redis.Nil {
-		return 0, nil
-	}
-
-	return total, err
+	return getMetadataStore().GetOverallStoredCounter(context.Background(), kind)
 }
 
 func apiStat(r *http.Request) (responseCode int, response []byte) {

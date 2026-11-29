@@ -73,9 +73,11 @@ func (b *LocalBlobStore) Delete(ctx context.Context, key string) error {
 	return os.Remove(b.blobPath(key))
 }
 
-// PutChunk writes one slice of a chunked upload at its part offset and returns
-// an ETag (the hex SHA-256 of the slice).
-func (b *LocalBlobStore) PutChunk(ctx context.Context, uploadID string, partNumber int, r io.Reader, size int64) (string, error) {
+// PutChunk writes one slice of a chunked upload and returns an ETag. The
+// local adapter writes the slice at its offset in the assembled blob (part
+// numbers are 1-based, mirroring S3); the S3 adapter uploads it as a multipart
+// part of the upload identified by key.
+func (b *LocalBlobStore) PutChunk(ctx context.Context, key string, partNumber int, r io.Reader, size int64) (string, error) {
 	hasher := sha256.New()
 	if seeker, ok := r.(interface{ Seek(int64, int) (int64, error) }); ok {
 		if _, err := seeker.Seek(0, io.SeekStart); err != nil {
@@ -91,8 +93,8 @@ func (b *LocalBlobStore) PutChunk(ctx context.Context, uploadID string, partNumb
 	}
 	etag := hex.EncodeToString(hasher.Sum(nil))
 
-	offset := int64(partNumber) * fileChunkBytes
-	filePath := b.blobPath(uploadID)
+	offset := int64(partNumber-1) * fileChunkBytes
+	filePath := b.blobPath(key)
 	file, err := os.OpenFile(filePath, os.O_WRONLY|os.O_CREATE, 0600)
 	if err != nil {
 		return "", err

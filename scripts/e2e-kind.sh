@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sifr: kind e2e smoke suite.
-# Deploys the dev stack (Dex + Postgres + MinIO + app) and runs smoke checks.
+# Deploys the dev stack (Dex + Postgres + app) and runs smoke checks.
 # Full create→retrieve→consume e2e lands with Phase M3 (OIDC handler wiring).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,9 +22,6 @@ kubectl -n "$NAMESPACE" exec deploy/app -- wget -qO- http://localhost:8080/healt
 echo "== postgres ready"
 kubectl -n "$NAMESPACE" exec deploy/app -- sh -c 'nc -z postgres 5432' 2>/dev/null && echo " postgres-ok" || \
   kubectl -n "$NAMESPACE" exec statefulset/postgres -- pg_isready -U sifr -d sifr
-
-echo "== minio ready"
-kubectl -n "$NAMESPACE" exec deploy/minio -- mc ready local /data && echo " minio-ok"
 
 echo "== dex healthz"
 kubectl -n "$NAMESPACE" exec deploy/dex -- wget -qO- http://localhost:5556/dex/healthz && echo " dex-ok"
