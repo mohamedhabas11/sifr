@@ -2,8 +2,8 @@ export const ProtocolConstants = {
     randomKeyLen: 20,
     storageIdLen: 22,
     defaultDuration: 1,
-    defaultHost: '1time.io',
-    hkdfSalt: 'onetimelink:v2',
+    defaultHost: 'sifr',
+    hkdfSalt: 'Sifrlink:v2',
     hkdfEncryptInfo: 'encrypt',
     hkdfAuthInfo: 'auth',
     // Save-request scheme. v3 uploads SHA-256(readToken) instead of readToken.

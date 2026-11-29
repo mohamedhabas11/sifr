@@ -1,7 +1,7 @@
-# Product and Technical Specification: Entra-authenticated 1time
+# Product and Technical Specification: Entra-authenticated sifr
 
 **Status:** Draft for review  
-**System:** Fork/custom deployment of `shingrus/1time.io`
+**System:** Fork/custom deployment of `shingrus/sifr`
 
 ## 1. Purpose
 

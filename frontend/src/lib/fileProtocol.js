@@ -1,5 +1,5 @@
 /**
- * File encryption/decryption protocol for 1time.io
+ * File encryption/decryption protocol for sifr
  *
  * File blob format (before encryption):
  *   [4 bytes: metadata JSON length (big-endian uint32)]

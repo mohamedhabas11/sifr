@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const apiOrigin = process.argv[2];
 const fakeOrigin = 'https://local.test';
 const cli = new URL('../../cli/index.mjs', import.meta.url).pathname;
-const source = fs.readFileSync(new URL('../src/lib/1time.gs', import.meta.url), 'utf8');
+const source = fs.readFileSync(new URL('../src/lib/sifr.gs', import.meta.url), 'utf8');
 const banner = '// AES-256-GCM below is @noble/ciphers 2.4.0 (aes.js gcm), unmodified, bundled with esbuild.';
 const key = 'K7bQ2mXp9vRt4nLw8zYc';
 const fragment = key + 'AbCdEfGhIjKlMnOpQrStUv';
@@ -122,17 +122,17 @@ check('V2 keys with passphrase', () => {
 
 check('V3 decrypts the published message', () => {
     const wire = '9uCJlv0mLOve6cWh.-Z5xKVVauhg2NAM1n-AjlKZsT4m5sWjAYgKGql9AIl0';
-    assert.equal(call(context, 'oneTimeDecrypt_', wire, keysOf('', key).aesKey), 'hello from 1time');
+    assert.equal(call(context, 'oneTimeDecrypt_', wire, keysOf('', key).aesKey), 'hello from sifr');
 });
 
 check('V5 link parsing', () => {
-    const parts = call(context, 'oneTimeParseLink_', `https://1time.io/v/#${fragment}`);
-    assert.deepEqual({...parts}, {origin: 'https://1time.io', randomKey: key, id: 'AbCdEfGhIjKlMnOpQrStUv'});
+    const parts = call(context, 'oneTimeParseLink_', `https://sifr/v/#${fragment}`);
+    assert.deepEqual({...parts}, {origin: 'https://sifr', randomKey: key, id: 'AbCdEfGhIjKlMnOpQrStUv'});
 });
 
 check('link with surrounding whitespace parses', () => {
-    const parts = call(context, 'oneTimeParseLink_', ` https://1time.io/v/#${fragment}\n`);
-    assert.deepEqual({...parts}, {origin: 'https://1time.io', randomKey: key, id: 'AbCdEfGhIjKlMnOpQrStUv'});
+    const parts = call(context, 'oneTimeParseLink_', ` https://sifr/v/#${fragment}\n`);
+    assert.deepEqual({...parts}, {origin: 'https://sifr', randomKey: key, id: 'AbCdEfGhIjKlMnOpQrStUv'});
 });
 
 check('encrypt then decrypt, non-ASCII and 100 KB', () => {
@@ -190,7 +190,7 @@ check('each random draw calls getUuid three times', () => {
 check('readable source avoids Math.random, Date, Logger and console', () => {
     const readable = source.slice(0, source.indexOf(banner));
     assert.ok(readable.length > 0);
-    for (const forbidden of ['Math.random', 'Date', 'Logger.', 'console.', 'User-Agent', 'ONE_TIME_CONTACT_URL']) assert.ok(!readable.includes(forbidden), forbidden);
+    for (const forbidden of ['Math.random', 'Date', 'Logger.', 'console.', 'User-Agent', 'Sifr_CONTACT_URL']) assert.ok(!readable.includes(forbidden), forbidden);
 });
 
 check('bundle and banner are present', () => {
@@ -198,37 +198,37 @@ check('bundle and banner are present', () => {
     assert.ok(source.includes('var oneTimeAes_='));
 });
 
-const goodLink = `https://1time.io/v/#${fragment}`;
+const goodLink = `https://sifr/v/#${fragment}`;
 const badLinks = {
-    'wrong length': `https://1time.io/v/#${fragment.slice(1)}`,
-    'bad character': `https://1time.io/v/#${fragment.slice(0, 41)}!`,
-    '/f/ path': `https://1time.io/f/#${fragment}`,
-    '/V/ path': `https://1time.io/V/#${fragment}`,
-    'http': `http://1time.io/v/#${fragment}`,
+    'wrong length': `https://sifr/v/#${fragment.slice(1)}`,
+    'bad character': `https://sifr/v/#${fragment.slice(0, 41)}!`,
+    '/f/ path': `https://sifr/f/#${fragment}`,
+    '/V/ path': `https://sifr/V/#${fragment}`,
+    'http': `http://sifr/v/#${fragment}`,
     'http loopback': `http://127.0.0.1:8080/v/#${fragment}`,
 };
 for (const [name, link] of Object.entries(badLinks)) {
     check(`link: ${name} rejected before any request`, () => {
         reset();
-        rejects(() => call(context, 'readOneTimeLink', link), /Not a 1time/);
+        rejects(() => call(context, 'readSifrLink', link), /Not a sifr/);
         assert.equal(state.fetches.length, 0);
     });
 }
 
 check('host: http://example.com rejected', () => {
     reset();
-    rejects(() => call(context, 'createOneTimeLink', 'x', {host: 'http://example.com'}), /https/);
+    rejects(() => call(context, 'createSifrLink', 'x', {host: 'http://example.com'}), /https/);
     assert.equal(state.fetches.length, 0);
 });
 
 check('invalid options rejected before any request', () => {
     reset();
-    rejects(() => call(context, 'createOneTimeLink', 'x', {views: 11}), /views/);
-    rejects(() => call(context, 'createOneTimeLink', 'x', {views: 1.5}), /views/);
-    rejects(() => call(context, 'createOneTimeLink', 'x', {expiresInSeconds: 0}), /expiresInSeconds/);
-    rejects(() => call(context, 'createOneTimeLink', 'x', {expiresInSeconds: 2592001}), /expiresInSeconds/);
-    rejects(() => call(context, 'createOneTimeLink', '', {}), /Secret/);
-    rejects(() => call(context, 'createOneTimeLink', 42, {}), /Secret/);
+    rejects(() => call(context, 'createSifrLink', 'x', {views: 11}), /views/);
+    rejects(() => call(context, 'createSifrLink', 'x', {views: 1.5}), /views/);
+    rejects(() => call(context, 'createSifrLink', 'x', {expiresInSeconds: 0}), /expiresInSeconds/);
+    rejects(() => call(context, 'createSifrLink', 'x', {expiresInSeconds: 2592001}), /expiresInSeconds/);
+    rejects(() => call(context, 'createSifrLink', '', {}), /Secret/);
+    rejects(() => call(context, 'createSifrLink', 42, {}), /Secret/);
     assert.equal(state.fetches.length, 0);
 });
 
@@ -236,10 +236,10 @@ const savedId = 'AbCdEfGhIjKlMnOpQrStUv';
 
 check('save request shape', () => {
     reset([json(200, {status: 'ok', newId: savedId})]);
-    const link = call(context, 'createOneTimeLink', 'hello', {expiresInSeconds: 3600, views: 2});
-    assert.ok(link.startsWith('https://1time.io/v/#') && link.endsWith(savedId) && link.length === 'https://1time.io/v/#'.length + 42);
+    const link = call(context, 'createSifrLink', 'hello', {expiresInSeconds: 3600, views: 2});
+    assert.ok(link.startsWith('https://sifr/v/#') && link.endsWith(savedId) && link.length === 'https://sifr/v/#'.length + 42);
     const request = state.fetches[0];
-    assert.equal(request.url, 'https://1time.io/api/saveSecret?src=gas');
+    assert.equal(request.url, 'https://sifr/api/saveSecret?src=gas');
     assert.equal(request.headers, undefined);
     assert.equal(request.contentType, 'application/json');
     const body = JSON.parse(request.payload);
@@ -251,10 +251,10 @@ check('save request shape', () => {
 
 check('save failure is reported', () => {
     reset([json(200, {status: 'error', newId: '0'})]);
-    rejects(() => call(context, 'createOneTimeLink', 'hello'), /did not accept/);
+    rejects(() => call(context, 'createSifrLink', 'hello'), /did not accept/);
 });
 
-const read = () => call(context, 'readOneTimeLink', goodLink);
+const read = () => call(context, 'readSifrLink', goodLink);
 
 check('read: bare 503 HTML is not retried', () => {
     reset([{code: 503, body: '<html>busy</html>'}]);
@@ -297,7 +297,7 @@ check('read request shape', () => {
     reset([json(200, {status: 'no message'})]);
     rejects(read, /No message/);
     const request = state.fetches[0];
-    assert.equal(request.url, 'https://1time.io/api/get?src=gas');
+    assert.equal(request.url, 'https://sifr/api/get?src=gas');
     const body = JSON.parse(request.payload);
     assert.deepEqual(Object.keys(body).sort(), ['hashedKey', 'id']);
     assert.equal(body.id, 'AbCdEfGhIjKlMnOpQrStUv');
@@ -306,24 +306,24 @@ check('read request shape', () => {
 
 if (apiOrigin) {
     const live = (body) => () => { reset(); state.live = true; body(); };
-    const create = (secret, options = {}) => call(context, 'createOneTimeLink', secret, {host: fakeOrigin, ...options});
+    const create = (secret, options = {}) => call(context, 'createSifrLink', secret, {host: fakeOrigin, ...options});
 
     check('live: create then read, second read fails', live(() => {
         const text = 'secret ключ 🔐';
         const link = create(text);
-        assert.equal(call(context, 'readOneTimeLink', link).text, text);
-        rejects(() => call(context, 'readOneTimeLink', link), /No message/);
+        assert.equal(call(context, 'readSifrLink', link).text, text);
+        rejects(() => call(context, 'readSifrLink', link), /No message/);
     }));
 
     check('live: two views report one left', live(() => {
-        assert.equal(call(context, 'readOneTimeLink', create('two views', {views: 2})).viewsLeft, 1);
+        assert.equal(call(context, 'readSifrLink', create('two views', {views: 2})).viewsLeft, 1);
     }));
 
     check('live: passphrase round trip', live(() => {
         const link = create('guarded', {passphrase: 'correct horse'});
-        rejects(() => call(context, 'readOneTimeLink', link), /Wrong key/);
-        rejects(() => call(context, 'readOneTimeLink', link, 'nope'), /Wrong key/);
-        assert.equal(call(context, 'readOneTimeLink', link, 'correct horse').text, 'guarded');
+        rejects(() => call(context, 'readSifrLink', link), /Wrong key/);
+        rejects(() => call(context, 'readSifrLink', link, 'nope'), /Wrong key/);
+        assert.equal(call(context, 'readSifrLink', link, 'correct horse').text, 'guarded');
     }));
 
     check('live: snippet link is read by the CLI', live(() => {
@@ -336,7 +336,7 @@ if (apiOrigin) {
     check('live: CLI link is read by the snippet', live(() => {
         const text = `interop ${Date.now()} ключ`;
         const link = execFileSync('node', [cli, 'send', '--host', apiOrigin], {input: text, encoding: 'utf8'}).trim();
-        assert.equal(call(context, 'readOneTimeLink', link.replace(apiOrigin, fakeOrigin)).text, text);
+        assert.equal(call(context, 'readSifrLink', link.replace(apiOrigin, fakeOrigin)).text, text);
     }));
 }
 

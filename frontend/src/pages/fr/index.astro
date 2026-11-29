@@ -9,10 +9,10 @@ const title = 'Créer un lien à usage unique pour un mot de passe ou un fichier
 const description = 'Créez gratuitement un lien à usage unique pour transmettre un mot de passe, une clé API ou un fichier. Le contenu est chiffré dans votre navigateur et supprimé du serveur après lecture. Sans inscription.';
 
 const faqItems = [
-    {question: '1time.io est-il sûr ?', answer: 'Le contenu est chiffré dans votre navigateur avec AES-256-GCM avant l’envoi, et la clé de déchiffrement n’arrive jamais sur le serveur. Ni 1time.io ni une personne ayant accès au serveur ne peut donc lire ce que vous partagez. Le code est open source (licence MIT) : chacun peut le vérifier.'},
-    {question: 'Faut-il un compte ou une application ?', answer: 'Non. 1time.io fonctionne dans n’importe quel navigateur, y compris sur mobile, sans inscription ni application. Le destinataire n’a pas besoin de compte non plus.'},
+    {question: 'sifr est-il sûr ?', answer: 'Le contenu est chiffré dans votre navigateur avec AES-256-GCM avant l’envoi, et la clé de déchiffrement n’arrive jamais sur le serveur. Ni sifr ni une personne ayant accès au serveur ne peut donc lire ce que vous partagez. Le code est open source (licence MIT) : chacun peut le vérifier.'},
+    {question: 'Faut-il un compte ou une application ?', answer: 'Non. sifr fonctionne dans n’importe quel navigateur, y compris sur mobile, sans inscription ni application. Le destinataire n’a pas besoin de compte non plus.'},
     {question: 'Puis-je envoyer le lien par SMS, WhatsApp ou e-mail ?', answer: 'Oui. Le message ne contient que le lien, pas le mot de passe. Une fois le contenu lu, il ne reste dans la conversation qu’un lien qui ne fonctionne plus. Attention : tant qu’il n’a pas été lu, toute personne qui a le lien peut l’ouvrir. Pour vous en protéger, ajoutez une phrase secrète et communiquez-la par un autre canal.'},
-    {question: 'Quelle différence avec Password Pusher ?', answer: 'Les deux créent des liens qui expirent. D’après sa documentation, Password Pusher chiffre les données sur son serveur, sans chiffrement dans le navigateur : le serveur reçoit donc le contenu lisible. 1time.io le chiffre dans votre navigateur, et le serveur ne reçoit que des données chiffrées, jamais la clé.'},
+    {question: 'Quelle différence avec Password Pusher ?', answer: 'Les deux créent des liens qui expirent. D’après sa documentation, Password Pusher chiffre les données sur son serveur, sans chiffrement dans le navigateur : le serveur reçoit donc le contenu lisible. sifr le chiffre dans votre navigateur, et le serveur ne reçoit que des données chiffrées, jamais la clé.'},
 ];
 
 const jsonLd = [
@@ -69,7 +69,7 @@ const jsonLd = [
                 des données chiffrées et ne reçoit jamais la clé.
             </p>
 
-            <h2>Comment fonctionne un lien à usage unique sur 1time.io</h2>
+            <h2>Comment fonctionne un lien à usage unique sur sifr</h2>
             <ul>
                 <li><strong>Ouvrir le lien ne suffit pas à le consommer.</strong> Le contenu n’est déchiffré que lorsque le destinataire confirme qu’il veut l’afficher, ou télécharger le fichier. Les aperçus de liens générés par les messageries ne l’utilisent donc pas.</li>
                 <li><strong>Après la lecture, la copie du serveur est supprimée.</strong> Le lien ne donne plus accès au contenu. En revanche, ce que le destinataire a copié, enregistré ou capturé à l’écran n’est pas effacé.</li>

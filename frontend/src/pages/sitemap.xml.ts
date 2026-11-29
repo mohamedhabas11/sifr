@@ -63,7 +63,7 @@ const blogRoutes: RouteEntry[] = [
     {path: '/blog/how-to-share-api-keys/', priority: 0.6, changefreq: 'monthly', lastmod: '2026-03-20'},
     {path: '/blog/privnote-alternative/', priority: 0.6, changefreq: 'monthly', lastmod: '2026-08-01'},
     {path: '/blog/is-slack-safe-for-passwords/', priority: 0.6, changefreq: 'monthly', lastmod: '2026-10-24'},
-    {path: '/blog/onetimesecret-alternative/', priority: 0.6, changefreq: 'monthly', lastmod: '2026-09-26'},
+    {path: '/blog/Sifrsecret-alternative/', priority: 0.6, changefreq: 'monthly', lastmod: '2026-09-26'},
     {path: '/blog/self-destructing-messages-explained/', priority: 0.6, changefreq: 'monthly', lastmod: '2026-04-14'},
 ];
 

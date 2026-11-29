@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest a feature for 1time.io
+about: Suggest a feature for sifr
 title: ''
 labels: enhancement
 assignees: ''

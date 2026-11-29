@@ -4,13 +4,13 @@ import InlineCss from '../../components/InlineCss.astro';
 import {siteHost} from '../../lib/siteConfig.js';
 
 const title = `Download Encrypted File — ${siteHost}`;
-const description = 'Open an encrypted one-time file link shared through 1time.io. The file is decrypted in your browser and destroyed after download.';
+const description = 'Open an encrypted one-time file link shared through sifr. The file is decrypted in your browser and destroyed after download.';
 ---
 <BaseLayout
     title={title}
     description={description}
     canonical="/f/"
-    ogImage="/1time-og-main.png"
+    ogImage="/sifr-og-main.png"
     ogImageAlt={`${siteHost} encrypted one-time file link`}
     robots="noindex, nofollow"
 >
@@ -150,8 +150,8 @@ const description = 'Open an encrypted one-time file link shared through 1time.i
         </form>
 
         <div class="view-powered-by">
-            <a href="https://1time.io" target="_blank" rel="noopener noreferrer">
-                Powered by <strong>1time.io</strong>
+            <a href="https://sifr" target="_blank" rel="noopener noreferrer">
+                Powered by <strong>sifr</strong>
             </a>
             <span class="view-powered-by-tagline">Free, open-source, zero-knowledge encryption. Your files are encrypted in the browser — the server never sees them.</span>
         </div>

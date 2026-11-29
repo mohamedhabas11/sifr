@@ -38,7 +38,7 @@ function oneTimeRandomKey_() {
 }
 
 function oneTimeHkdf_(material, info) {
-  const pseudoRandomKey = oneTimeHmac_(oneTimeUtf8_('onetimelink:v2'), material);
+  const pseudoRandomKey = oneTimeHmac_(oneTimeUtf8_('Sifrlink:v2'), material);
   return oneTimeHmac_(pseudoRandomKey, Uint8Array.from([...oneTimeUtf8_(info), 1]));
 }
 
@@ -73,7 +73,7 @@ function oneTimeOrigin_(host) {
 
 function oneTimeParseLink_(link) {
   const match = /^(https:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?)\/v\/#([A-Za-z0-9_-]{42})$/.exec(String(link).trim());
-  if (!match) throw new Error('Not a 1time text link: expected https://host/v/# followed by 42 characters.');
+  if (!match) throw new Error('Not a sifr text link: expected https://host/v/# followed by 42 characters.');
   return {origin: match[1], randomKey: match[2].slice(0, 20), id: match[2].slice(20)};
 }
 
@@ -93,13 +93,13 @@ function oneTimeApi_(origin, endpoint, body) {
       Utilities.sleep(250 * attempt);
       continue;
     }
-    if (code !== 200) throw new Error(`1time API answered HTTP ${code}.`);
+    if (code !== 200) throw new Error(`sifr API answered HTTP ${code}.`);
     return json || {};
   }
 }
 
-function createOneTimeLink(secret, options) {
-  const {expiresInSeconds = 86400, views = 1, passphrase = '', host = 'https://1time.io'} = options || {};
+function createSifrLink(secret, options) {
+  const {expiresInSeconds = 86400, views = 1, passphrase = '', host = 'https://sifr'} = options || {};
   if (typeof secret !== 'string' || !secret) throw new Error('Secret must be a non-empty string.');
   if (!Number.isInteger(expiresInSeconds) || expiresInSeconds < 1 || expiresInSeconds > 2592000) {
     throw new Error('expiresInSeconds must be an integer from 1 to 2592000.');
@@ -121,7 +121,7 @@ function createOneTimeLink(secret, options) {
   return `${origin}/v/#${randomKey}${response.newId}`;
 }
 
-function readOneTimeLink(link, passphrase = '') {
+function readSifrLink(link, passphrase = '') {
   const parts = oneTimeParseLink_(link);
   const keys = oneTimeKeys_(passphrase, parts.randomKey);
   const response = oneTimeApi_(parts.origin, 'get', {id: parts.id, hashedKey: keys.readToken});

@@ -1,6 +1,6 @@
-# Written at container start by /docker-entrypoint.d/30-1time-config.sh.
-include /etc/nginx/1time/real-ip.conf;
-include /etc/nginx/1time/limit-zones.conf;
+# Written at container start by /docker-entrypoint.d/30-sifr-config.sh.
+include /etc/nginx/sifr/real-ip.conf;
+include /etc/nginx/sifr/limit-zones.conf;
 
 server {
     listen       ${NGINX_PORT};
@@ -14,7 +14,7 @@ server {
 
     # Applies to every location without its own add_header; those that have
     # one include the snippet again.
-    include /etc/nginx/snippets/1time/security-headers.conf;
+    include /etc/nginx/snippets/sifr/security-headers.conf;
 
     gzip on;
     gzip_vary on;
@@ -46,7 +46,7 @@ server {
     location ^~ /_astro/ {
         expires 1y;
         add_header Cache-Control "public, max-age=31536000, immutable";
-        include /etc/nginx/snippets/1time/security-headers.conf;
+        include /etc/nginx/snippets/sifr/security-headers.conf;
         access_log off;
         try_files $uri =404;
     }
@@ -54,13 +54,13 @@ server {
     location ~* \.(?:woff2|woff|ttf|otf|eot)$ {
         expires 30d;
         add_header Cache-Control "public, max-age=2592000";
-        include /etc/nginx/snippets/1time/security-headers.conf;
+        include /etc/nginx/snippets/sifr/security-headers.conf;
         access_log off;
         try_files $uri =404;
     }
 
     location = /api/saveSecret {
-        include /etc/nginx/1time/limit-write.conf;
+        include /etc/nginx/sifr/limit-write.conf;
         proxy_pass http://${BACKEND_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -70,7 +70,7 @@ server {
     }
 
     location = /api/get {
-        include /etc/nginx/1time/limit-read.conf;
+        include /etc/nginx/sifr/limit-read.conf;
         proxy_pass http://${BACKEND_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -80,7 +80,7 @@ server {
     }
 
     location = /api/saveFile {
-        include /etc/nginx/1time/limit-upload.conf;
+        include /etc/nginx/sifr/limit-upload.conf;
         client_body_timeout 10m;
         proxy_pass http://${BACKEND_UPSTREAM};
         proxy_http_version 1.1;
@@ -91,7 +91,7 @@ server {
     }
 
     location = /api/getFile {
-        include /etc/nginx/1time/limit-read.conf;
+        include /etc/nginx/sifr/limit-read.conf;
         send_timeout 10m;
         proxy_read_timeout 10m;
         proxy_pass http://${BACKEND_UPSTREAM};
@@ -103,7 +103,7 @@ server {
     }
 
     location = /api/secretStatus {
-        include /etc/nginx/1time/limit-stats.conf;
+        include /etc/nginx/sifr/limit-stats.conf;
         proxy_pass http://${BACKEND_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -113,7 +113,7 @@ server {
     }
 
     location = /api/stat {
-        include /etc/nginx/1time/limit-stats.conf;
+        include /etc/nginx/sifr/limit-stats.conf;
         proxy_pass http://${BACKEND_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -123,7 +123,7 @@ server {
     }
 
     location /api/ {
-        include /etc/nginx/1time/limit-read.conf;
+        include /etc/nginx/sifr/limit-read.conf;
         proxy_pass http://${BACKEND_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -134,12 +134,12 @@ server {
 
     # Name the file: `$uri/` redirects internally into `location /`, which drops these headers.
     location = /v/ {
-        include /etc/nginx/snippets/1time/security-headers-sensitive.conf;
+        include /etc/nginx/snippets/sifr/security-headers-sensitive.conf;
         try_files /v/index.html =404;
     }
 
     location = /f/ {
-        include /etc/nginx/snippets/1time/security-headers-sensitive.conf;
+        include /etc/nginx/snippets/sifr/security-headers-sensitive.conf;
         try_files /f/index.html =404;
     }
 

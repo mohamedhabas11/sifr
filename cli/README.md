@@ -1,13 +1,13 @@
-# 1time CLI
+# sifr CLI
 
-`1time` is a command-line client for [1time.io](https://1time.io), an end-to-end encrypted one-time secret sharing service.
+`sifr` is a command-line client for [sifr](https://sifr), an end-to-end encrypted one-time secret sharing service.
 
 Use it to share passwords, API keys, tokens, private notes, and other sensitive text as self-destructing links from your terminal.
 It can also share encrypted files with one-time download links.
 
-Prefer the browser? The [1time Chrome extension](https://chromewebstore.google.com/detail/1time-%E2%80%94-one-time-secret-l/oclenaeccacnolionlpiefekmmbppgkb) turns any selected text into a one-time link from the right-click menu.
+Prefer the browser? The [sifr Chrome extension](https://chromewebstore.google.com/detail/sifr-%E2%80%94-one-time-secret-l/oclenaeccacnolionlpiefekmmbppgkb) turns any selected text into a one-time link from the right-click menu.
 
-## Why Use 1time CLI
+## Why Use sifr CLI
 
 - End-to-end encrypted: the secret is encrypted locally before it is sent to the server.
 - One-time links: once the recipient opens the link, the stored payload is deleted.
@@ -19,31 +19,31 @@ Prefer the browser? The [1time Chrome extension](https://chromewebstore.google.c
 Install from npm:
 
 ```bash
-npm install -g @1time/cli
+npm install -g @sifr/cli
 ```
 
 Create a one-time link from `stdin`:
 
 ```bash
-printf 'my-api-key' | 1time send
+printf 'my-api-key' | sifr send
 ```
 
 Read a one-time link:
 
 ```bash
-1time read 'https://1time.io/v/#...'
+sifr read 'https://sifr/v/#...'
 ```
 
 Create a one-time file link:
 
 ```bash
-1time send-file ./backup-codes.txt
+sifr send-file ./backup-codes.txt
 ```
 
 Download a one-time file:
 
 ```bash
-1time read-file 'https://1time.io/f/#...'
+sifr read-file 'https://sifr/f/#...'
 ```
 
 ## How It Works
@@ -60,7 +60,7 @@ The server does not receive the plaintext secret.
 From npm:
 
 ```bash
-npm install -g @1time/cli
+npm install -g @sifr/cli
 ```
 
 From this repository:
@@ -74,7 +74,7 @@ Requires Node.js `20+`.
 
 ## Commands
 
-### `1time send`
+### `sifr send`
 
 Create an encrypted one-time link.
 
@@ -87,40 +87,40 @@ Input precedence:
 Examples:
 
 ```bash
-printf 'postgres://user:pass@host/db' | 1time send
+printf 'postgres://user:pass@host/db' | sifr send
 ```
 
 ```bash
-1TIME_SECRET='sk_live_123' 1time send
+1TIME_SECRET='sk_live_123' sifr send
 ```
 
 ```bash
-1time send 'temporary-password-123'
+sifr send 'temporary-password-123'
 ```
 
 Use a custom host:
 
 ```bash
-printf 'hello' | 1time send --host 1time.io
-printf 'hello' | 1time send --host https://1time.io
-printf 'hello' | 1time send --host http://127.0.0.1:8080
+printf 'hello' | sifr send --host sifr
+printf 'hello' | sifr send --host https://sifr
+printf 'hello' | sifr send --host http://127.0.0.1:8080
 ```
 
 Set a custom expiry:
 
 ```bash
-printf 'hello' | 1time send --expires-in 23h
-printf 'hello' | 1time send --expires-in 2d
-printf 'hello' | 1time send --expires-in 2d23h
+printf 'hello' | sifr send --expires-in 23h
+printf 'hello' | sifr send --expires-in 2d
+printf 'hello' | sifr send --expires-in 2d23h
 ```
 
 Allow more than one view before the link self-destructs:
 
 ```bash
-printf 'hello' | 1time send --views 3
+printf 'hello' | sifr send --views 3
 ```
 
-### `1time read <link>`
+### `sifr read <link>`
 
 Fetch and decrypt a one-time link.
 
@@ -129,40 +129,40 @@ The secret goes to `stdout`. The number of views left on the link is reported on
 Examples:
 
 ```bash
-1time read 'https://1time.io/v/#...'
+sifr read 'https://sifr/v/#...'
 ```
 
 ```bash
-1time read --host http://127.0.0.1:8080 'http://127.0.0.1:8080/v/#...'
+sifr read --host http://127.0.0.1:8080 'http://127.0.0.1:8080/v/#...'
 ```
 
-### `1time send-file <path>`
+### `sifr send-file <path>`
 
 Create an encrypted one-time file link.
 
 Examples:
 
 ```bash
-1time send-file ./secret.pdf
+sifr send-file ./secret.pdf
 ```
 
 ```bash
-1TIME_PASSPHRASE='extra-passphrase' 1time send-file ./backup-codes.txt
+1TIME_PASSPHRASE='extra-passphrase' sifr send-file ./backup-codes.txt
 ```
 
 ```bash
-1time send-file --host http://127.0.0.1:8080 --passphrase 'extra-passphrase' ./report.zip
+sifr send-file --host http://127.0.0.1:8080 --passphrase 'extra-passphrase' ./report.zip
 ```
 
 ```bash
-1time send-file --expires-in 2d23h ./report.zip
+sifr send-file --expires-in 2d23h ./report.zip
 ```
 
 ```bash
-1time send-file --views 3 ./report.zip
+sifr send-file --views 3 ./report.zip
 ```
 
-### `1time read-file <link>`
+### `sifr read-file <link>`
 
 Fetch, decrypt, and save a one-time file link.
 
@@ -171,15 +171,15 @@ By default, the file is written to the current directory using the original file
 Examples:
 
 ```bash
-1time read-file 'https://1time.io/f/#...'
+sifr read-file 'https://sifr/f/#...'
 ```
 
 ```bash
-1TIME_PASSPHRASE='extra-passphrase' 1time read-file 'https://1time.io/f/#...'
+1TIME_PASSPHRASE='extra-passphrase' sifr read-file 'https://sifr/f/#...'
 ```
 
 ```bash
-1time read-file --out ./downloads/secret.pdf 'https://1time.io/f/#...'
+sifr read-file --out ./downloads/secret.pdf 'https://sifr/f/#...'
 ```
 
 ## Command Reference
@@ -193,16 +193,16 @@ Examples:
 
 ## Host Rules
 
-- default host is `1time.io`
-- bare hosts like `1time.io` are normalized to `https://1time.io`
+- default host is `sifr`
+- bare hosts like `sifr` are normalized to `https://sifr`
 - `https://...` is accepted
 - `http://...` is rejected except for loopback hosts such as `127.0.0.1`
 
 ## Security Notes
 
 - Prefer `stdin` for `send`.
-- `1time send 'secret'` is supported for convenience, but it is insecure because command-line arguments can leak through shell history and process listings.
-- `1time read <link>` also places the full secret link in command history and process listings. In this protocol, the URL fragment contains the decryption material.
+- `sifr send 'secret'` is supported for convenience, but it is insecure because command-line arguments can leak through shell history and process listings.
+- `sifr read <link>` also places the full secret link in command history and process listings. In this protocol, the URL fragment contains the decryption material.
 - `send-file` and `read-file` support optional passphrases via `--passphrase` or `1TIME_PASSPHRASE`.
 - `--expires-in` and `--views` are validated locally before the CLI sends the secret or file.
 
@@ -217,7 +217,7 @@ Run directly from the repository root:
 ```bash
 node cli/index.mjs --help
 printf 'hello' | node cli/index.mjs send
-node cli/index.mjs read 'https://1time.io/v/#...'
+node cli/index.mjs read 'https://sifr/v/#...'
 ```
 
 Run tests:

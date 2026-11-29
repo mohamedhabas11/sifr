@@ -4,7 +4,7 @@
  * or human labels.
  * Expired entries are pruned locally before status checks.
  */
-const STORAGE_KEY = '1time.secretsList.v1';
+const STORAGE_KEY = 'sifr.secretsList.v1';
 const MAX_ENTRIES = 128;
 
 /**

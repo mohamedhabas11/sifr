@@ -23,7 +23,7 @@ const minutesLeft = (t: number) => {
 const keptStore = async (mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBRequest | void) => {
     try {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const opening = indexedDB.open('1time-kept-files', 1);
+            const opening = indexedDB.open('sifr-kept-files', 1);
             opening.onupgradeneeded = () => opening.result.createObjectStore('files').createIndex('t', 't');
             opening.onsuccess = () => resolve(opening.result);
             opening.onerror = () => reject(opening.error);
@@ -152,7 +152,7 @@ if (form) {
     const keepCopy = (id: string, ciphertext: Uint8Array) => {
         if (secretKeyInput.value || !matchMedia('(pointer: coarse)').matches || ciphertext.byteLength > keptMaxBytes) return;
         try {
-            if (localStorage.getItem('1time.secretsList.v1')?.includes(`"id":"${id}"`)) return;
+            if (localStorage.getItem('sifr.secretsList.v1')?.includes(`"id":"${id}"`)) return;
         } catch {
             // Storage may be unavailable.
         }
@@ -177,7 +177,7 @@ if (form) {
             saveFileUrl(savedFile.url, savedFile.name);
             const expiryClause = expiresIn > 0 ? ` It expires in ${formatRemaining(expiresIn)}.` : '';
             downloadState.textContent = viewsLeft > 0
-                ? `This 1time link has ${viewsLeft} ${viewsLeft === 1 ? 'download' : 'downloads'} remaining and will self-destruct after the last.${expiryClause}`
+                ? `This sifr link has ${viewsLeft} ${viewsLeft === 1 ? 'download' : 'downloads'} remaining and will self-destruct after the last.${expiryClause}`
                 : 'One-time delivery complete. The encrypted file has been deleted from our servers.';
             renderSaveAgainHint();
             saveAgainHint.toggleAttribute('hidden', viewsLeft > 0);

@@ -1,4 +1,4 @@
-# 1time Chrome Extension
+# sifr Chrome Extension
 
 Select text on any page, press a shortcut, and a zero-knowledge one-time link
 lands in your clipboard. The text is AES-256-GCM-encrypted locally before
@@ -24,7 +24,7 @@ you close the browser) and never touches any web page.
 The popup also holds the settings: target server, link expiry, and the keyboard
 shortcut (remappable via `chrome://extensions/shortcuts`).
 
-Default target server is `https://1time.io`. To use a self-hosted instance,
+Default target server is `https://sifr`. To use a self-hosted instance,
 enter its origin in the popup (e.g. `https://secrets.example.com` or
 `http://127.0.0.1:8080` for local development) — settings apply as you change
 them, and Chrome asks for host access to that origin once. Links expire on
@@ -41,7 +41,7 @@ first read, or after the chosen lifetime (1 hour to 30 days; default one day).
 - `offscreen.html` / `offscreen.js` — extension-owned document that performs the
   clipboard write. The secret link is copied here, never in the page DOM, so
   page scripts cannot read it.
-- `popup.html` / `popup.js` — toolbar popup in the 1time.io look: last-link card
+- `popup.html` / `popup.js` — toolbar popup in the sifr look: last-link card
   (read from `chrome.storage.session`), share button, target server + host
   permission handling, link expiry, shortcut display. Also serves as the options
   page. Preferences use `chrome.storage.local`, never `sync`.
@@ -57,7 +57,7 @@ first read, or after the chosen lifetime (1 hour to 30 days; default one day).
 ## Packaging
 
 ```powershell
-Compress-Archive -Path manifest.json, background.js, offscreen.html, offscreen.js, settings.mjs, protocol.mjs, popup.html, popup.js, bricolage-grotesque-latin-wght-normal.woff2, icons -DestinationPath 1time-extension.zip -Force
+Compress-Archive -Path manifest.json, background.js, offscreen.html, offscreen.js, settings.mjs, protocol.mjs, popup.html, popup.js, bricolage-grotesque-latin-wght-normal.woff2, icons -DestinationPath sifr-extension.zip -Force
 ```
 
 Note: shortcuts only fire on regular web pages — Chrome blocks script

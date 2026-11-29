@@ -1,4 +1,4 @@
-const createOneTimeLink = require('./creates/create_one_time_link');
+const createSifrLink = require('./creates/create_one_time_link');
 
 module.exports = {
   version: require('./package.json').version,
@@ -9,7 +9,7 @@ module.exports = {
   searches: {},
 
   creates: {
-    [createOneTimeLink.key]: createOneTimeLink,
+    [createSifrLink.key]: createSifrLink,
   },
 
   resources: {},

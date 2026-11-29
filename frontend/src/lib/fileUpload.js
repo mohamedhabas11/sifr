@@ -1,5 +1,5 @@
 /**
- * Chunked upload of encrypted files for 1time.io
+ * Chunked upload of encrypted files for sifr
  */
 
 import {Constants, getRandomString} from './util';

@@ -4,13 +4,13 @@ import InlineCss from '../../components/InlineCss.astro';
 import {siteHost} from '../../lib/siteConfig.js';
 
 const title = `View Secret Message — ${siteHost}`;
-const description = 'Open an encrypted secret link shared through 1time.io. The secret is decrypted in your browser and destroyed once its allowed views are used.';
+const description = 'Open an encrypted secret link shared through sifr. The secret is decrypted in your browser and destroyed once its allowed views are used.';
 ---
 <BaseLayout
     title={title}
     description={description}
     canonical="/v/"
-    ogImage="/1time-og-v.png"
+    ogImage="/sifr-og-v.png"
     ogImageAlt={`${siteHost} encrypted secret link`}
     robots="noindex, nofollow"
 >
@@ -153,8 +153,8 @@ const description = 'Open an encrypted secret link shared through 1time.io. The 
         </form>
 
         <div class="view-powered-by">
-            <a href="https://1time.io" target="_blank" rel="noopener noreferrer">
-                Powered by <strong>1time.io</strong>
+            <a href="https://sifr" target="_blank" rel="noopener noreferrer">
+                Powered by <strong>sifr</strong>
             </a>
             <span class="view-powered-by-tagline">Free, open-source, zero-knowledge encryption. Your secrets are encrypted in the browser — the server never sees them.</span>
         </div>

@@ -1,5 +1,5 @@
 /**
- * File API calls for 1time.io
+ * File API calls for sifr
  * Handles binary download
  */
 

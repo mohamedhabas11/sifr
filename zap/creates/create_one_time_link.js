@@ -8,10 +8,10 @@ const {
     ProtocolConstants,
 } = require('../lib/protocol.js');
 
-const ORIGIN = process.env.ONETIME_ORIGIN || 'https://1time.io';
+const ORIGIN = process.env.ONETIME_ORIGIN || 'https://sifr';
 
 // Mirrors frontend/src/lib/util.js -> createSecretLink(), with z.request in
-// place of fetch. Encryption happens here (on Zapier), so the 1time server only
+// place of fetch. Encryption happens here (on Zapier), so the sifr server only
 // ever receives ciphertext + SHA-256 of the read token — never the token itself,
 // which means the stored record cannot read or destroy the secret. The key stays
 // in the URL fragment.
@@ -37,7 +37,7 @@ const perform = async (z, bundle) => {
 
     const data = response.data;
     if (!data || data.status !== 'ok' || !data.newId || data.newId === '0') {
-        throw new z.errors.Error('1time failed to store the secret', 'SaveFailed', 502);
+        throw new z.errors.Error('sifr failed to store the secret', 'SaveFailed', 502);
     }
 
     return {
@@ -54,7 +54,7 @@ module.exports = {
         description:
             'Encrypt text and get a self-destructing one-time link. Note: the secret is ' +
             'encrypted on Zapier’s servers, so this is NOT end-to-end zero-knowledge ' +
-            '(unlike the 1time website, browser extension, or CLI).',
+            '(unlike the sifr website, browser extension, or CLI).',
     },
     operation: {
         inputFields: [
@@ -82,7 +82,7 @@ module.exports = {
             },
         ],
         perform,
-        sample: {link: 'https://1time.io/v/#xxxxxxxxxxxxxxxxxxxxNEWID', id: 'NEWID'},
+        sample: {link: 'https://sifr/v/#xxxxxxxxxxxxxxxxxxxxNEWID', id: 'NEWID'},
         outputFields: [
             {key: 'link', label: 'One-Time Link'},
             {key: 'id', label: 'Secret ID'},

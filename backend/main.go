@@ -32,7 +32,7 @@ type options struct {
 }
 
 func parseOptions(args []string, envListenAddr string) (options, error) {
-	fs := flag.NewFlagSet("1time-api", flag.ContinueOnError)
+	fs := flag.NewFlagSet("sifr-api", flag.ContinueOnError)
 	showVersion := fs.Bool("version", false, "print the version and exit")
 	listen := fs.String("listen", "", "listen address (overrides LISTEN_ADDR)")
 	if err := fs.Parse(args); err != nil {
@@ -83,7 +83,7 @@ func main() {
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.ListenAndServe() }()
 
-	log.Printf("1time-api %s listening on %s", version, opts.listenAddr)
+	log.Printf("sifr-api %s listening on %s", version, opts.listenAddr)
 	select {
 	case err := <-serveErr:
 		log.Fatal(err)

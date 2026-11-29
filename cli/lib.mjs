@@ -37,7 +37,7 @@ const clientSource = 'cli';
 // package.json ships in the npm tarball even though it is not in "files".
 const {version: cliVersion} = createRequire(import.meta.url)('./package.json');
 // Self-reported, like ?src=cli — a readable log marker, never gated on.
-const userAgent = `1time-cli/${cliVersion}`;
+const userAgent = `sifr-cli/${cliVersion}`;
 
 function apiUrl(origin, path) {
     return buildApiUrl(origin, `${path}?src=${clientSource}`);
@@ -50,14 +50,14 @@ function write(stream, text) {
 }
 
 export function getHelpText() {
-    return `1time v0
+    return `sifr v0
 
 Usage:
-  1time send [--host <host-or-origin>] [--expires-in <Nd|Nh|NdNh>] [--views <N>] [secret]
-  1time read [--host <host-or-origin>] <link>
-  1time send-file [--host <host-or-origin>] [--expires-in <Nd|Nh|NdNh>] [--views <N>] [--passphrase <passphrase>] <path>
-  1time read-file [--host <host-or-origin>] [--passphrase <passphrase>] [--out <path>] <link>
-  1time --help
+  sifr send [--host <host-or-origin>] [--expires-in <Nd|Nh|NdNh>] [--views <N>] [secret]
+  sifr read [--host <host-or-origin>] <link>
+  sifr send-file [--host <host-or-origin>] [--expires-in <Nd|Nh|NdNh>] [--views <N>] [--passphrase <passphrase>] <path>
+  sifr read-file [--host <host-or-origin>] [--passphrase <passphrase>] [--out <path>] <link>
+  sifr --help
 
 Input precedence for send:
   1. piped stdin

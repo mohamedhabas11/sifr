@@ -67,7 +67,7 @@ test('run send prefers stdin over env and prints the created link', async () => 
     const stderr = createWritableCapture();
     let requestBody = null;
 
-    const exitCode = await run(['send', '--host', '1time.example'], {
+    const exitCode = await run(['send', '--host', 'sifr.example'], {
         stdin: createStdin('secret from stdin'),
         stdout: stdout.stream,
         stderr: stderr.stream,
@@ -89,7 +89,7 @@ test('run send prefers stdin over env and prints the created link', async () => 
     assert.equal(exitCode, 0);
     assert.equal(stderr.getOutput(), '');
     assert.equal(requestBody.duration, 86400);
-    assert.match(stdout.getOutput(), /^https:\/\/1time\.example\/v\/#/);
+    assert.match(stdout.getOutput(), /^https:\/\/sifr\.example\/v\/#/);
     assert.match(stdout.getOutput(), /abc123/);
 });
 
@@ -113,7 +113,7 @@ test('run send warns when the secret is passed as a positional argv argument', a
 
     assert.equal(exitCode, 0);
     assert.match(stderr.getOutput(), /Warning: passing the secret in argv/);
-    assert.match(stdout.getOutput(), /^https:\/\/1time\.io\/v\/#/);
+    assert.match(stdout.getOutput(), /^https:\/\/sifr\.io\/v\/#/);
 });
 
 test('run send accepts compact --expires-in day and hour units', async () => {
@@ -141,7 +141,7 @@ test('run send accepts compact --expires-in day and hour units', async () => {
     assert.equal(exitCode, 0);
     assert.equal(requestBody.duration, 255600);
     assert.match(stderr.getOutput(), /Warning: passing the secret in argv/);
-    assert.match(stdout.getOutput(), /^https:\/\/1time\.io\/v\/#/);
+    assert.match(stdout.getOutput(), /^https:\/\/sifr\.io\/v\/#/);
 });
 
 test('run send accepts --expires-in equals form', async () => {
@@ -169,7 +169,7 @@ test('run send accepts --expires-in equals form', async () => {
     assert.equal(exitCode, 0);
     assert.equal(requestBody.duration, 255600);
     assert.match(stderr.getOutput(), /Warning: passing the secret in argv/);
-    assert.match(stdout.getOutput(), /^https:\/\/1time\.io\/v\/#/);
+    assert.match(stdout.getOutput(), /^https:\/\/sifr\.io\/v\/#/);
 });
 
 test('run send rejects --expires-in units in reverse order', async () => {
@@ -219,7 +219,7 @@ test('run send accepts --expires-in at the maximum boundary', async () => {
     assert.equal(exitCode, 0);
     assert.equal(requestBody.duration, 2592000);
     assert.match(stderr.getOutput(), /Warning: passing the secret in argv/);
-    assert.match(stdout.getOutput(), /^https:\/\/1time\.io\/v\/#/);
+    assert.match(stdout.getOutput(), /^https:\/\/sifr\.io\/v\/#/);
 });
 
 test('run send rejects whitespace inside --expires-in', async () => {
@@ -405,7 +405,7 @@ test('run send accepts --views', async () => {
     assert.equal(exitCode, 0);
     assert.equal(stderr.getOutput(), '');
     assert.equal(requestBody.views, 3);
-    assert.match(stdout.getOutput(), /^https:\/\/1time\.io\/v\/#/);
+    assert.match(stdout.getOutput(), /^https:\/\/sifr\.io\/v\/#/);
 });
 
 test('run send rejects --views above the maximum', async () => {
@@ -452,9 +452,9 @@ test('run send rejects non-numeric --views values', async () => {
     assert.match(stderr.getOutput(), /"2\.5": use a whole number between 1 and 10/);
 });
 
-test('every api request carries the src=cli marker and the 1time-cli User-Agent', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
-    const outputDir = await mkdtemp(join(tmpdir(), '1time-cli-output-'));
+test('every api request carries the src=cli marker and the sifr-cli User-Agent', async () => {
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
+    const outputDir = await mkdtemp(join(tmpdir(), 'sifr-cli-output-'));
     const sourcePath = join(sourceDir, 'report.txt');
     await writeFile(sourcePath, 'round-trip file');
 
@@ -531,7 +531,7 @@ test('every api request carries the src=cli marker and the 1time-cli User-Agent'
 
     for (const {url, options} of requests) {
         assert.equal(new URL(url).searchParams.get('src'), 'cli', `missing src=cli on ${url}`);
-        assert.match(options.headers['User-Agent'], /^1time-cli\/\d+\.\d+\.\d+$/, `missing 1time-cli User-Agent on ${url}`);
+        assert.match(options.headers['User-Agent'], /^sifr-cli\/\d+\.\d+\.\d+$/, `missing sifr-cli User-Agent on ${url}`);
     }
 });
 
@@ -650,7 +650,7 @@ test('run read reports the remaining views on stderr', async () => {
 test('createSecretLink and revealSecret round-trip through the API protocol', async () => {
     let storedPayload = null;
     const createdLink = await createSecretLink({
-        host: 'https://1time.io',
+        host: 'https://sifr',
         secret: 'round-trip secret',
         fetchImpl: async (_url, options) => {
             storedPayload = JSON.parse(options.body);
@@ -685,7 +685,7 @@ test('createSecretLink and revealSecret round-trip through the API protocol', as
 });
 
 test('run send-file uploads a file and prints the created file link', async () => {
-    const tempDir = await mkdtemp(join(tmpdir(), '1time-cli-send-file-'));
+    const tempDir = await mkdtemp(join(tmpdir(), 'sifr-cli-send-file-'));
     const sourcePath = join(tempDir, 'secret.txt');
     await writeFile(sourcePath, 'file from cli');
 
@@ -693,7 +693,7 @@ test('run send-file uploads a file and prints the created file link', async () =
     const stderr = createWritableCapture();
     const server = createChunkServer('file123456789abcdefghi');
 
-    const exitCode = await run(['send-file', '--host', '1time.example', sourcePath], {
+    const exitCode = await run(['send-file', '--host', 'sifr.example', sourcePath], {
         stdin: createStdin('', true),
         stdout: stdout.stream,
         stderr: stderr.stream,
@@ -712,12 +712,12 @@ test('run send-file uploads a file and prints the created file link', async () =
     assert.equal(form.get('duration'), '86400');
     assert.match(form.get('readTokenHash'), /^[0-9a-f]{64}$/);
     assert.ok(form.get('file') instanceof Blob);
-    assert.match(stdout.getOutput(), /^https:\/\/1time\.example\/f\/#/);
+    assert.match(stdout.getOutput(), /^https:\/\/sifr\.example\/f\/#/);
     assert.match(stdout.getOutput(), /file123/);
 });
 
 test('run send-file accepts --expires-in', async () => {
-    const tempDir = await mkdtemp(join(tmpdir(), '1time-cli-send-file-'));
+    const tempDir = await mkdtemp(join(tmpdir(), 'sifr-cli-send-file-'));
     const sourcePath = join(tempDir, 'secret.txt');
     await writeFile(sourcePath, 'file from cli');
 
@@ -736,11 +736,11 @@ test('run send-file accepts --expires-in', async () => {
     assert.equal(exitCode, 0);
     assert.equal(stderr.getOutput(), '');
     assert.equal(server.requests[0].form.get('duration'), '82800');
-    assert.match(stdout.getOutput(), /^https:\/\/1time\.io\/f\/#/);
+    assert.match(stdout.getOutput(), /^https:\/\/sifr\.io\/f\/#/);
 });
 
 test('run send-file accepts --views and omits the field for single downloads', async () => {
-    const tempDir = await mkdtemp(join(tmpdir(), '1time-cli-send-file-'));
+    const tempDir = await mkdtemp(join(tmpdir(), 'sifr-cli-send-file-'));
     const sourcePath = join(tempDir, 'secret.txt');
     await writeFile(sourcePath, 'file from cli');
 
@@ -765,7 +765,7 @@ test('run send-file accepts --views and omits the field for single downloads', a
 });
 
 test('run send-file rejects --views below the minimum', async () => {
-    const tempDir = await mkdtemp(join(tmpdir(), '1time-cli-send-file-'));
+    const tempDir = await mkdtemp(join(tmpdir(), 'sifr-cli-send-file-'));
     const sourcePath = join(tempDir, 'secret.txt');
     await writeFile(sourcePath, 'file from cli');
 
@@ -791,8 +791,8 @@ test('run send-file rejects --views below the minimum', async () => {
 });
 
 test('run read-file reports the remaining downloads on stderr', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
-    const outputDir = await mkdtemp(join(tmpdir(), '1time-cli-output-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
+    const outputDir = await mkdtemp(join(tmpdir(), 'sifr-cli-output-'));
     const sourcePath = join(sourceDir, 'report.txt');
     await writeFile(sourcePath, 'round-trip file');
 
@@ -832,8 +832,8 @@ test('run read-file reports the remaining downloads on stderr', async () => {
 });
 
 test('run read-file downloads the decrypted file into the current directory', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
-    const outputDir = await mkdtemp(join(tmpdir(), '1time-cli-output-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
+    const outputDir = await mkdtemp(join(tmpdir(), 'sifr-cli-output-'));
     const sourcePath = join(sourceDir, 'report.txt');
     await writeFile(sourcePath, 'round-trip file');
 
@@ -883,7 +883,7 @@ test('read-file reports when a passphrase-protected file link is missing the pas
     const stdout = createWritableCapture();
     const stderr = createWritableCapture();
 
-    const exitCode = await run(['read-file', 'https://1time.io/f/#AbCdEfGhIjKlMnOpQr-_file123456789abcdefghi'], {
+    const exitCode = await run(['read-file', 'https://sifr/f/#AbCdEfGhIjKlMnOpQr-_file123456789abcdefghi'], {
         stdin: createStdin('', true),
         stdout: stdout.stream,
         stderr: stderr.stream,
@@ -902,8 +902,8 @@ test('read-file reports when a passphrase-protected file link is missing the pas
 });
 
 test('read-file picks a unique filename when the decrypted name already exists', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
-    const outputDir = await mkdtemp(join(tmpdir(), '1time-cli-output-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
+    const outputDir = await mkdtemp(join(tmpdir(), 'sifr-cli-output-'));
     const sourcePath = join(sourceDir, 'report.txt');
     const existingPath = join(outputDir, basename(sourcePath));
     await writeFile(sourcePath, 'round-trip file');
@@ -954,7 +954,7 @@ test('read-file picks a unique filename when the decrypted name already exists',
 });
 
 test('read-file fails before fetching when --out already exists', async () => {
-    const outputDir = await mkdtemp(join(tmpdir(), '1time-cli-output-'));
+    const outputDir = await mkdtemp(join(tmpdir(), 'sifr-cli-output-'));
     const targetPath = join(outputDir, 'existing.txt');
     await writeFile(targetPath, 'existing file');
 
@@ -962,7 +962,7 @@ test('read-file fails before fetching when --out already exists', async () => {
     const stderr = createWritableCapture();
     let fetchCalled = false;
 
-    const exitCode = await run(['read-file', '--out', targetPath, 'https://1time.io/f/#AbCdEfGhIjKlMnOpQr-_file123456789abcdefghi'], {
+    const exitCode = await run(['read-file', '--out', targetPath, 'https://sifr/f/#AbCdEfGhIjKlMnOpQr-_file123456789abcdefghi'], {
         stdin: createStdin('', true),
         stdout: stdout.stream,
         stderr: stderr.stream,
@@ -989,8 +989,8 @@ function consumedLine() {
 }
 
 test('send-file splits a large file into fixed-size chunks and read-file reassembles it', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
-    const outputDir = await mkdtemp(join(tmpdir(), '1time-cli-output-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
+    const outputDir = await mkdtemp(join(tmpdir(), 'sifr-cli-output-'));
     const sourcePath = join(sourceDir, 'large.bin');
     const content = randomBytes(chunkBytes * 2 + 12345);
     await writeFile(sourcePath, content);
@@ -1016,7 +1016,7 @@ test('send-file splits a large file into fixed-size chunks and read-file reassem
 });
 
 test('send-file resends only the chunk whose request failed', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
     const sourcePath = join(sourceDir, 'large.bin');
     await writeFile(sourcePath, randomBytes(chunkBytes + 10));
 
@@ -1050,7 +1050,7 @@ test('send-file resends only the chunk whose request failed', async () => {
 });
 
 test('send-file gives up on a chunk the server rejects', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
     const sourcePath = join(sourceDir, 'small.txt');
     await writeFile(sourcePath, 'rejected');
 
@@ -1074,8 +1074,8 @@ test('send-file gives up on a chunk the server rejects', async () => {
 });
 
 test('send-file falls back to one request when the server predates chunked uploads', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
-    const outputDir = await mkdtemp(join(tmpdir(), '1time-cli-output-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
+    const outputDir = await mkdtemp(join(tmpdir(), 'sifr-cli-output-'));
     const sourcePath = join(sourceDir, 'large.bin');
     const content = randomBytes(chunkBytes + 500);
     await writeFile(sourcePath, content);
@@ -1108,7 +1108,7 @@ test('send-file falls back to one request when the server predates chunked uploa
 });
 
 test('send-file retries a chunk on 429 or a Cloudflare 52x and fails once every attempt is used', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
     const sourcePath = join(sourceDir, 'small.txt');
     await writeFile(sourcePath, 'throttled');
 
@@ -1149,7 +1149,7 @@ test('send-file retries a chunk on 429 or a Cloudflare 52x and fails once every 
 });
 
 test('send-file fails on an error body or a finished upload without an id', async () => {
-    const sourceDir = await mkdtemp(join(tmpdir(), '1time-cli-source-'));
+    const sourceDir = await mkdtemp(join(tmpdir(), 'sifr-cli-source-'));
     const sourcePath = join(sourceDir, 'small.txt');
     await writeFile(sourcePath, 'rejected');
 

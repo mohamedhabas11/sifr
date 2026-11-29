@@ -3,26 +3,26 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import InlineCss from '../../components/InlineCss.astro';
 import {absoluteUrl, siteHost, chromeStoreUrl} from '../../lib/siteConfig.js';
 
-const title = `1time Chrome Extension — Share a One-Time Secret Link from Your Browser`;
-const description = 'Free Chrome extension for one-time secret sharing. Select text, right-click, and get an encrypted self-destructing link. Zero-knowledge, works with 1time.io or a self-hosted server.';
+const title = `sifr Chrome Extension — Share a One-Time Secret Link from Your Browser`;
+const description = 'Free Chrome extension for one-time secret sharing. Select text, right-click, and get an encrypted self-destructing link. Zero-knowledge, works with sifr or a self-hosted server.';
 const lastUpdated = '2026-07-23';
 
 const faqItems = [
     {
-        question: 'What does the 1time Chrome extension do?',
+        question: 'What does the sifr Chrome extension do?',
         answer: 'It turns any selected text into an encrypted one-time link without leaving the page. Select a password, API key, or note, choose "Share as one-time link" from the right-click menu (or press Alt+Shift+S), and the encrypted link is copied to your clipboard. The link opens exactly once, then the secret is deleted.',
     },
     {
         question: 'Is the extension free, and does it require an account?',
-        answer: 'Yes, it is free, and there is no signup. The extension shares secrets through 1time.io by default, which needs no account.',
+        answer: 'Yes, it is free, and there is no signup. The extension shares secrets through sifr by default, which needs no account.',
     },
     {
         question: 'Can the extension or the server read my secret?',
         answer: 'No. The selected text is encrypted inside your browser with AES-256-GCM before anything is sent. The decryption key lives only in the link fragment, which never reaches the server. Neither the server operator nor the extension itself can read the plaintext.',
     },
     {
-        question: 'Does it work with a self-hosted 1time server?',
-        answer: 'Yes. Open the extension options and set your own host. The extension will encrypt and create links against your self-hosted instance instead of 1time.io — useful for teams that keep secret sharing on their own infrastructure.',
+        question: 'Does it work with a self-hosted sifr server?',
+        answer: 'Yes. Open the extension options and set your own host. The extension will encrypt and create links against your self-hosted instance instead of sifr — useful for teams that keep secret sharing on their own infrastructure.',
     },
     {
         question: 'Which browsers are supported?',
@@ -34,7 +34,7 @@ const jsonLd = [
     {
         '@context': 'https://schema.org',
         '@type': 'WebPage',
-        name: '1time Chrome Extension',
+        name: 'sifr Chrome Extension',
         description,
         url: absoluteUrl('/chrome-extension/'),
         isPartOf: absoluteUrl('/'),
@@ -51,7 +51,7 @@ const jsonLd = [
     {
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
-        name: '1time — One-Time Secret Links',
+        name: 'sifr — One-Time Secret Links',
         url: absoluteUrl('/chrome-extension/'),
         downloadUrl: chromeStoreUrl,
         description: 'Chrome extension that encrypts selected text in the browser and copies a one-time, self-destructing link. Zero-knowledge, supports self-hosted servers.',
@@ -75,15 +75,15 @@ const jsonLd = [
     title={title}
     description={description}
     canonical="/chrome-extension/"
-    ogImage="/1time-og-main.png"
-    ogImageAlt="1time Chrome extension — share selected text as an encrypted one-time link"
+    ogImage="/sifr-og-main.png"
+    ogImageAlt="sifr Chrome extension — share selected text as an encrypted one-time link"
 >
     <InlineCss slot="head" name="home" />
     <InlineCss slot="head" name="about" />
     <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline></script>
 
     <div class="about-page">
-        <h1>1time Chrome Extension</h1>
+        <h1>sifr Chrome Extension</h1>
         <p class="subtitle">Turn any selected text into an encrypted, self-destructing one-time link — right from your browser.</p>
 
         <p style="margin:20px 0 8px">
@@ -105,7 +105,7 @@ const jsonLd = [
         <p style="margin-top:24px">
             <img
                 src="/chrome-extension/share-selected-text.png"
-                alt="Selecting text on a web page and choosing Share as one-time link from the 1time right-click menu"
+                alt="Selecting text on a web page and choosing Share as one-time link from the sifr right-click menu"
                 width="1280"
                 height="800"
                 loading="lazy"
@@ -117,7 +117,7 @@ const jsonLd = [
         <section class="seo-section">
             <h2>A one-time secret link without leaving the page</h2>
             <p>
-                The <strong>1time Chrome extension</strong> is the fastest way to share a password, API key,
+                The <strong>sifr Chrome extension</strong> is the fastest way to share a password, API key,
                 token, or private note as a one-time link. Select the text on any page, right-click, and pick
                 <em>“Share as one-time link”</em> — or press <kbd>Alt+Shift+S</kbd>. The extension encrypts the
                 selection in your browser and copies an encrypted, self-destructing link to your clipboard. The
@@ -152,7 +152,7 @@ const jsonLd = [
                         <div class="feature-card-icon" aria-hidden="true">&#x1f3e0;</div>
                         <h2>Self-hosted support</h2>
                     </div>
-                    <p>Point the extension at your own 1time server in the options — keep secret sharing on your own infrastructure.</p>
+                    <p>Point the extension at your own sifr server in the options — keep secret sharing on your own infrastructure.</p>
                 </div>
             </div>
 
@@ -168,7 +168,7 @@ const jsonLd = [
             <p style="margin-top:24px">
                 <img
                     src="/chrome-extension/copy-one-time-link.png"
-                    alt="The 1time extension confirming that a one-time link was created and copied to the clipboard"
+                    alt="The sifr extension confirming that a one-time link was created and copied to the clipboard"
                     width="1280"
                     height="800"
                     loading="lazy"
@@ -191,7 +191,7 @@ const jsonLd = [
                 Sharing a database URL in a code review, handing a colleague an API key, sending recovery codes, or
                 passing along an SSH snippet — the extension fits the moments where a secret is already on your screen
                 and you just need a safe, single-use way to pass it on. For terminal workflows, the same one-time links
-                are available from the <a href="/blog/share-secrets-from-terminal/">1time CLI</a>.
+                are available from the <a href="/blog/share-secrets-from-terminal/">sifr CLI</a>.
             </p>
 
             <h2>Install the extension</h2>
@@ -223,7 +223,7 @@ const jsonLd = [
         target="_blank"
         rel="noopener noreferrer"
         class="btn btn-primary btn-lg"
-        aria-label="Add the 1time extension to Chrome"
+        aria-label="Add the sifr extension to Chrome"
         style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,0.28);text-decoration:none"
     >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

@@ -8,7 +8,7 @@ import {existsSync} from 'node:fs';
 import path from 'node:path';
 
 const BUILD_DIR = path.resolve(import.meta.dirname, '..', 'build');
-const ORIGIN = 'https://1time.io';
+const ORIGIN = 'https://sifr';
 const SKIP = new Set(['/robots.txt', '/llms-full.txt']);
 
 const ENTITIES = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rarr: '→', larr: '←', middot: '·'};
@@ -48,7 +48,7 @@ function htmlToText(html) {
 
 function linkedPaths(llms) {
     const seen = new Set();
-    for (const [, url] of llms.matchAll(/\]\((https:\/\/1time\.io\/[^)\s]*)\)/g)) {
+    for (const [, url] of llms.matchAll(/\]\((https:\/\/sifr\.io\/[^)\s]*)\)/g)) {
         const p = new URL(url).pathname;
         if (!SKIP.has(p)) seen.add(p);
     }

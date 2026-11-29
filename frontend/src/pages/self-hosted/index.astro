@@ -10,8 +10,8 @@ const lastUpdated = '2026-11-13';
 
 const faqItems = [
     {
-        question: 'Does a self-hosted instance send anything to 1time.io?',
-        answer: 'No. The pages load nothing from other hosts. No analytics, no CDN fonts or images, no tracking pixel. There are plain links to 1time.io in the footer and on the view page, and to GitHub in the header, but nothing is fetched unless someone clicks one.',
+        question: 'Does a self-hosted instance send anything to sifr?',
+        answer: 'No. The pages load nothing from other hosts. No analytics, no CDN fonts or images, no tracking pixel. There are plain links to sifr in the footer and on the view page, and to GitHub in the header, but nothing is fetched unless someone clicks one.',
     },
     {
         question: 'What do we need to run it?',
@@ -52,9 +52,9 @@ const jsonLd = [
     {
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
-        name: '1time (self-hosted)',
+        name: 'sifr (self-hosted)',
         url: absoluteUrl('/self-hosted/'),
-        downloadUrl: 'https://github.com/shingrus/1time.io',
+        downloadUrl: 'https://github.com/shingrus/sifr',
         description: 'Self-hosted, zero-knowledge one-time secret and file sharing server, deployed with Docker Compose.',
         applicationCategory: 'SecurityApplication',
         operatingSystem: 'Linux, Docker (amd64, arm64)',
@@ -77,8 +77,8 @@ const jsonLd = [
     title={title}
     description={description}
     canonical="/self-hosted/"
-    ogImage="/1time-og-main.png"
-    ogImageAlt="Self-hosted one-time secret sharing for teams with 1time"
+    ogImage="/sifr-og-main.png"
+    ogImageAlt="Self-hosted one-time secret sharing for teams with sifr"
 >
     <InlineCss slot="head" name="article" />
     <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} is:inline></script>
@@ -96,13 +96,13 @@ const jsonLd = [
 
         <div class="article-body">
             <p>On any machine with Docker:</p>
-            <pre><code>curl -fsSLO https://raw.githubusercontent.com/shingrus/1time.io/master/docker-compose.yml && docker compose up -d --pull always</code></pre>
+            <pre><code>curl -fsSLO https://raw.githubusercontent.com/shingrus/sifr/master/docker-compose.yml && docker compose up -d --pull always</code></pre>
             <p>Then open <code>http://localhost:8080</code>. Settings, HTTPS and the rest are below.</p>
 
             <h2>Deploying it</h2>
             <p>To change the settings later, start from the example <code>.env</code> file:</p>
-            <pre><code>curl -O https://raw.githubusercontent.com/shingrus/1time.io/master/docker-compose.yml
-curl -O https://raw.githubusercontent.com/shingrus/1time.io/master/.env.example
+            <pre><code>curl -O https://raw.githubusercontent.com/shingrus/sifr/master/docker-compose.yml
+curl -O https://raw.githubusercontent.com/shingrus/sifr/master/.env.example
 cp .env.example .env
 docker compose up -d --pull always</code></pre>
             <p>
@@ -160,10 +160,10 @@ docker compose up -d --pull always</code></pre>
 
             <h2>The CLI and the browser extension</h2>
             <p>
-                The <a href="/blog/share-secrets-from-terminal/">1time CLI</a> encrypts on your machine and takes
+                The <a href="/blog/share-secrets-from-terminal/">sifr CLI</a> encrypts on your machine and takes
                 <code>--host</code>, so a script or a CI job can hand out links from your server:
             </p>
-            <pre><code>printf '%s' "$DB_PASSWORD" | npx @1time/cli send --host https://secrets.example.com</code></pre>
+            <pre><code>printf '%s' "$DB_PASSWORD" | npx @sifr/cli send --host https://secrets.example.com</code></pre>
             <p>
                 The <a href="/chrome-extension/">browser extension</a> has a target server setting. Point it at
                 your instance, and when you select text and right-click, the link it copies is on your domain.
@@ -213,15 +213,15 @@ docker compose up -d --pull always</code></pre>
                 The self-hosted build is only that. There's no blog, no marketing pages and no analytics.
             </p>
 
-            <h2>Self-hosted alternatives: OneTimeSecret, Yopass, PrivateBin, Password Pusher</h2>
+            <h2>Self-hosted alternatives: SifrSecret, Yopass, PrivateBin, Password Pusher</h2>
             <p>
-                OneTimeSecret, Yopass, PrivateBin and Password Pusher all run in Docker too. Where they differ is
+                SifrSecret, Yopass, PrivateBin and Password Pusher all run in Docker too. Where they differ is
                 whether the server can see your data, and what else comes with it.
             </p>
             <div style="overflow-x:auto">
                 <table class="comparison-table">
                     <thead>
-                        <tr><th>Feature</th><th>1time</th><th>OneTimeSecret</th><th>Yopass</th><th>PrivateBin</th><th>Password Pusher</th></tr>
+                        <tr><th>Feature</th><th>sifr</th><th>SifrSecret</th><th>Yopass</th><th>PrivateBin</th><th>Password Pusher</th></tr>
                     </thead>
                     <tbody>
                         <tr><td>Zero-knowledge (E2E encrypted)</td><td class="check">Yes</td><td class="cross">No</td><td class="check">Yes</td><td class="check">Yes</td><td class="cross">No</td></tr>
@@ -236,7 +236,7 @@ docker compose up -d --pull always</code></pre>
             </div>
             <p>
                 If you want more detail, there are longer write-ups comparing it with
-                <a href="/blog/onetimesecret-alternative/">OneTimeSecret</a> and
+                <a href="/blog/Sifrsecret-alternative/">SifrSecret</a> and
                 <a href="/blog/password-pusher-alternative/">Password Pusher</a>.
             </p>
 
@@ -251,7 +251,7 @@ docker compose up -d --pull always</code></pre>
             <h2>Getting started</h2>
             <p>
                 The source, the compose file and the full list of settings are on
-                <a href="https://github.com/shingrus/1time.io" target="_blank" rel="noopener noreferrer">GitHub</a>.
+                <a href="https://github.com/shingrus/sifr" target="_blank" rel="noopener noreferrer">GitHub</a>.
                 If you'd like to see it work first, <a href="/">make a one-time link on {siteHost}</a>. A self-hosted
                 instance behaves exactly the same way.
             </p>

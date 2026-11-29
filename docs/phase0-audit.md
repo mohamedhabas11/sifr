@@ -1,7 +1,7 @@
 # Phase 0 — Baseline Audit (Sifr)
 
 **Status:** Complete (as of this writing) — remaining checklist items to be ticked during implementation
-**Scope:** Inventory of the upstream 1time.io Redis usage and mapping onto the planned SQLite backend
+**Scope:** Inventory of the upstream sifr Redis usage and mapping onto the planned SQLite backend
 
 ## 1. Redis usage inventory
 

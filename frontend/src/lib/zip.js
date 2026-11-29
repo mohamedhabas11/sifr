@@ -1,4 +1,4 @@
-export const zipFileName = '1timeio-files.zip';
+export const zipFileName = 'sifrio-files.zip';
 
 const MAX_32 = 0xFFFFFFFF;
 const MAX_16 = 0xFFFF;

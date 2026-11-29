@@ -1,13 +1,13 @@
-# Build a 1time.io client
+# Build a sifr client
 
-> Paste this whole document into your coding agent. It is the complete spec for creating and reading 1time.io one-time links from any language.
-> Canonical implementation: https://github.com/shingrus/1time/blob/master/frontend/src/lib/protocol.mjs
+> Paste this whole document into your coding agent. It is the complete spec for creating and reading sifr one-time links from any language.
+> Canonical implementation: https://github.com/shingrus/sifr/blob/master/frontend/src/lib/protocol.mjs
 
 Save scheme v3 · API version 1
 
 ## What you are building
 
-1time.io is zero-knowledge. All encryption happens in your client. The server stores ciphertext and a hash; it never receives the plaintext, the decryption key, the passphrase, or anything that can read the secret. The key travels only in the link's URL fragment (`#…`), which is never sent to a server.
+sifr is zero-knowledge. All encryption happens in your client. The server stores ciphertext and a hash; it never receives the plaintext, the decryption key, the passphrase, or anything that can read the secret. The key travels only in the link's URL fragment (`#…`), which is never sent to a server.
 
 Implement:
 
@@ -35,7 +35,7 @@ Alphabet (64 characters):
 
 1. `randomKey`: 20 characters. For each secure random byte, take `alphabet[byte % 64]` (unbiased, because 256 is a multiple of 64).
 2. `fullSecretKey = passphrase + randomKey`: plain string concatenation, passphrase first; use `""` when there is no passphrase.
-3. HKDF-SHA256 (RFC 5869, extract-then-expand) with `ikm = UTF-8(fullSecretKey)`, `salt = UTF-8("onetimelink:v2")`, output length 32 bytes:
+3. HKDF-SHA256 (RFC 5869, extract-then-expand) with `ikm = UTF-8(fullSecretKey)`, `salt = UTF-8("Sifrlink:v2")`, output length 32 bytes:
    - `info = "encrypt"` gives the AES-256-GCM key
    - `info = "auth"` gives 32 bytes; lowercase hex of them is `readToken` (64 characters)
 4. `readTokenHash = lowercase_hex(SHA-256(UTF-8(readToken)))`
@@ -75,7 +75,7 @@ The wire value is raw bytes: `iv || ciphertext || tag`, with no base64 and no do
 
 ## 4. HTTP API
 
-Base URL: `https://1time.io/api/`, or any self-hosted origin. Every endpoint is `POST`; other methods answer `405`. Append `?src=<app-short-name>` to every request and set a matching `User-Agent`, e.g. `https://1time.io/api/saveSecret?src=webssh` with `User-Agent: WebSSH/32.8`. Use `?src=dev` until your client has a name, and include a contact URL in the `User-Agent` (see section 6).
+Base URL: `https://sifr/api/`, or any self-hosted origin. Every endpoint is `POST`; other methods answer `405`. Append `?src=<app-short-name>` to every request and set a matching `User-Agent`, e.g. `https://sifr/api/saveSecret?src=webssh` with `User-Agent: WebSSH/32.8`. Use `?src=dev` until your client has a name, and include a contact URL in the `User-Agent` (see section 6).
 
 Most outcomes, including failures, return HTTP `200`: always check the `status` field.
 
@@ -156,7 +156,7 @@ Response: `{"status":"ok","secrets":{"<id>":true}}`. `true` means still availabl
 No body. The response includes `{"apiVersion":1,"saveSchemes":[0,3]}`; other fields are statistics, ignore them.
 Before saving, confirm `saveSchemes` contains `3`. If it does not, the host is too old: fail with a clear error. Cache the result per host.
 
-## 5. Limits (hosted 1time.io)
+## 5. Limits (hosted sifr)
 
 - Expiry: 1 second to 30 days, default 1 day
 - Views or downloads: 1 to 10, default 1
@@ -178,11 +178,11 @@ Browsers: the hosted API does not send CORS headers, so JavaScript on another we
 Self-reported and never used for access control. It lets us see your integration's traffic and reach you before a protocol change.
 
 - Pick a short lowercase name for your app, the way the existing clients do: `cli` (terminal client), `ext` (browser extension), `zap` (Zapier app), `webssh` (WebSSH). Send it on every API URL as `?src=<app-short-name>`, and use the same name in `User-Agent: <ClientName>/<version>`, e.g. `?src=webssh` with `WebSSH/32.8`.
-- Until your client has a name, send `?src=dev` with `User-Agent: 1time-dev-client/0.1`. Both mark a client written from this spec; replace them before you release.
+- Until your client has a name, send `?src=dev` with `User-Agent: sifr-dev-client/0.1`. Both mark a client written from this spec; replace them before you release.
 - Names already taken: `dev`, `cli`, `ext`, `zap`, `webssh`.
 - Always set your own User-Agent: generic library defaults (`python-requests`, `Go-http-client`, `node`) are indistinguishable from scripts and scanners.
 - Put a contact URL in the User-Agent comment, the way crawlers do: `User-Agent: MyApp/1.2 (+https://myapp.example)`. A homepage, a repository or a `mailto:` address all work. Nothing else in a request says who you are, so this is the only way we can reach you before a protocol change.
-- Built something? Tell us at https://github.com/shingrus/1time/issues and we will list it on https://1time.io/developers/
+- Built something? Tell us at https://github.com/shingrus/sifr/issues and we will list it on https://sifr/developers/
 
 ## 7. Test vectors
 
@@ -204,7 +204,7 @@ V3: text decryption
 
     fullSecretKey   K7bQ2mXp9vRt4nLw8zYc
     cryptedMessage  9uCJlv0mLOve6cWh.-Z5xKVVauhg2NAM1n-AjlKZsT4m5sWjAYgKGql9AIl0
-    plaintext       hello from 1time
+    plaintext       hello from sifr
 
 V4: file decryption (86 bytes, shown as standard base64)
 
@@ -215,8 +215,8 @@ V4: file decryption (86 bytes, shown as standard base64)
 
 V5: link parsing
 
-    link       https://1time.io/v/#K7bQ2mXp9vRt4nLw8zYcAbCdEfGhIjKlMnOpQrStUv
-    origin     https://1time.io
+    link       https://sifr/v/#K7bQ2mXp9vRt4nLw8zYcAbCdEfGhIjKlMnOpQrStUv
+    origin     https://sifr
     randomKey  K7bQ2mXp9vRt4nLw8zYc
     id         AbCdEfGhIjKlMnOpQrStUv
 
@@ -224,13 +224,13 @@ V5: link parsing
 
 - [ ] V1 to V5 pass as unit tests
 - [ ] Saves send `v: 3` and `readTokenHash`, never `hashedKey`
-- [ ] Live round trip on https://1time.io: a text link and a file link created by your client open correctly in a browser
-- [ ] Links created in the 1time.io web app, with and without a passphrase, open in your client
+- [ ] Live round trip on https://sifr: a text link and a file link created by your client open correctly in a browser
+- [ ] Links created in the sifr web app, with and without a passphrase, open in your client
 - [ ] A second read returns `no message`
 - [ ] A wrong passphrase returns `wrong key`, and the correct one still works afterwards
 - [ ] Reads retry only on `503` with `{"status":"retry"}`
 - [ ] `duration` and `views` are validated client-side
-- [ ] `?src=` and `User-Agent` are set: `?src=dev` and `1time-dev-client/0.1` while building, your app's short name before release
+- [ ] `?src=` and `User-Agent` are set: `?src=dev` and `sifr-dev-client/0.1` while building, your app's short name before release
 - [ ] The released `User-Agent` carries a contact URL: `MyApp/1.2 (+https://myapp.example)`
 - [ ] No key, passphrase, readToken or link appears in logs, analytics or crash reports
 

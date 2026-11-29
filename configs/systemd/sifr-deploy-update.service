@@ -1,0 +1,10 @@
+[Unit]
+Description=sifr: install a new release from the GitHub release "deploy"
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/sifr/env
+ExecStart=/opt/sifr/bin/sifr-deploy-update
+TimeoutStartSec=5min

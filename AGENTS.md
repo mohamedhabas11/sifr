@@ -1,4 +1,4 @@
-# 1time.io
+# sifr
 
 ## Overview
 
@@ -12,7 +12,7 @@
 
 The server never sees plaintext or the decryption key. All crypto is client-side; the canonical implementation is `frontend/src/lib/protocol.mjs` — a shared, dependency-free module that runs in the browser **and** Node, reused by the web app, the CLI, and the Zapier app.
 
-- **Create:** the client generates a 20-char `randomKey` (`getRandomString`). With an optional passphrase, `fullSecretKey = passphrase + randomKey`. HKDF-SHA256 (salt `onetimelink:v2`) derives (a) an AES-256-GCM key (`info=encrypt`) and (b) `readToken` (`info=auth`, hex) — the **only** key material ever sent to the server, and only when *reading*.
+- **Create:** the client generates a 20-char `randomKey` (`getRandomString`). With an optional passphrase, `fullSecretKey = passphrase + randomKey`. HKDF-SHA256 (salt `Sifrlink:v2`) derives (a) an AES-256-GCM key (`info=encrypt`) and (b) `readToken` (`info=auth`, hex) — the **only** key material ever sent to the server, and only when *reading*.
 - The client AES-256-GCM-encrypts the secret/file (12-byte IV prepended) and POSTs `{ciphertext, readTokenHash, v, duration}`, where `readTokenHash = SHA-256(readToken)` over the token's **hex string**. The server stores `{ciphertext, readTokenHash, v:3}` under a server-generated id — never the key, the plaintext, or the read token itself.
 - **Save scheme v2 vs v3.** Records written before v3 store `readToken` directly and carry no `v` field; zero means v2, so no data migration was needed. v3 stores only the hash, which means neither a database dump nor an intercepted save request can read or destroy a secret — reading requires the preimage, which only a holder of the link can derive. See `tokenMatchesStored` in `backend/storage.go` and `hashReadToken` in `protocol.mjs`; the two must hash the same representation or every v3 secret becomes unreadable, which is why `TestInteropVectorFromProtocolMjs` pins a shared vector.
 - **Link:** `/v/#<randomKey><id>` (text) or `/f/#<randomKey><id>` (file). `randomKey` lives **only** in the URL fragment and is never sent to the server.
@@ -60,18 +60,18 @@ GOCACHE=/tmp/go-cache go test ./backend/...
 make build
 ```
 
-- `make build` builds the frontend production bundle into `frontend/build` and the backend binary into `bin/1time-api`.
+- `make build` builds the frontend production bundle into `frontend/build` and the backend binary into `bin/sifr-api`.
 
 ## CLI
 
-- First-party CLI lives in `cli/` and publishes as `@1time/cli`.
+- First-party CLI lives in `cli/` and publishes as `@sifr/cli`.
 - Runtime: Node.js 20+.
 - Entry point: `cli/index.mjs`
 - Command implementation: `cli/lib.mjs`
 - Shared encryption protocol: `cli/protocol.mjs`
 - The CLI syncs shared protocol code via `cli/scripts/sync-protocol.mjs` before `npm test`, `npm pack`, and `npm publish`.
-- Supported commands: `1time send`, `1time read`, `1time send-file`, `1time read-file`, `--host`, `-h` / `--help`
-- `1time send` input precedence is: piped `stdin`, `1TIME_SECRET`, then positional secret argument.
+- Supported commands: `sifr send`, `sifr read`, `sifr send-file`, `sifr read-file`, `--host`, `-h` / `--help`
+- `sifr send` input precedence is: piped `stdin`, `1TIME_SECRET`, then positional secret argument.
 - Prefer `stdin` for `send`; positional secrets leak through shell history and process listings.
 - `read` and `read-file` currently accept the full secret link as a positional argument only, which also exposes decryption material in shell history and process listings.
 - `send-file` and `read-file` support optional passphrases via `--passphrase` or `1TIME_PASSPHRASE`.
@@ -80,14 +80,14 @@ make build
 - File links use the `/f/#<randomKey><id>` format.
 - `read-file --out <path>` refuses to start if the target path already exists.
 - `read-file` without `--out` writes into the current directory using the original filename and auto-suffixes collisions like `report (1).txt`.
-- Default host is `1time.io`; bare hosts normalize to `https://...`; plain `http://` is only allowed for loopback addresses such as `127.0.0.1`.
+- Default host is `sifr`; bare hosts normalize to `https://...`; plain `http://` is only allowed for loopback addresses such as `127.0.0.1`.
 
 Run locally:
 
 ```bash
 node cli/index.mjs --help
 printf 'hello' | node cli/index.mjs send
-node cli/index.mjs read 'https://1time.io/v/#...'
+node cli/index.mjs read 'https://sifr/v/#...'
 ```
 
 Build/test:
@@ -112,7 +112,7 @@ npm pack --dry-run
 - **Never put the link in the page DOM:** the clipboard write happens in `offscreen.html`/`offscreen.js` (an extension-owned context), and the injected toast only ever shows generic text. Isolated-world scripts share the page's DOM, so the secret fragment must never be rendered or inserted there.
 - The created link is also saved to `chrome.storage.session` (in-memory, not disk, not synced, not readable by pages) and shown in the popup's "Last link" card (copy / clear) — the popup is extension-owned, so this is safe. Preferences use `chrome.storage.local` (never `sync`, since a self-hosted host can be sensitive).
 - Zero-knowledge like the web app: encryption happens in the extension's service worker; only ciphertext and `readTokenHash` leave the browser on save; the read token itself leaves only when reading.
-- Toolbar popup (`popup.html`/`popup.js`, styled with the site's design tokens) doubles as the options page: share button, target server, shortcut display. Custom origins are granted via `optional_host_permissions` at save time. `https://1time.io` is pre-granted. HTTP only for loopback.
+- Toolbar popup (`popup.html`/`popup.js`, styled with the site's design tokens) doubles as the options page: share button, target server, shortcut display. Custom origins are granted via `optional_host_permissions` at save time. `https://sifr` is pre-granted. HTTP only for loopback.
 - Shared encryption protocol: `extension/protocol.mjs` is synced from `frontend/src/lib/protocol.mjs` via `extension/scripts/sync-protocol.mjs` — same rule as CLI/Zapier: **never edit the copy**.
 - Smoke test (needs a running backend): `node extension/scripts/smoke-test.mjs http://127.0.0.1:8080` round-trips encrypt → save → get → decrypt.
 - The shortcut is remappable at `chrome://extensions/shortcuts`; the options page links there.
@@ -166,7 +166,7 @@ npm run build
 - File sharing UI lives on `/secure-file-sharing/` and uses `frontend/src/islands/secure-file-share.ts`.
 - File download UI lives on `/f/` and uses `frontend/src/islands/view-file.ts`.
 - The secure file sharing island encrypts the file in the browser, uploads with `XMLHttpRequest`, shows upload progress, and allows `1 / 2 / 3 / 5 / 10` downloads (one by default). The encrypted blob is sent as sequential 4 MiB slices (`saveFile` in `frontend/src/lib/fileUpload.js`); a slice that fails on the network, stalls for 60 s, or gets `408`/`429`/`5xx` is resent with backoff, up to 6 attempts. Resuming after a tab close is impossible by design: the key lives only in page memory.
-- Several files: when two or more files are picked or dropped, `frontend/src/islands/multi-file.ts` (loaded lazily at that moment) packs them with `frontend/src/lib/zip.js` into one store-only zip made of the original `File` objects plus headers, and that zip goes through the unchanged single-file path as `1timeio-files.zip`. The size limit applies to the finished zip. There is no format, protocol or backend change: `/f/`, the CLI and WebSSH see an ordinary `.zip`. A successful multi-file send fires `/pv?e=multi-file` — the event name only, never counts, names or sizes. "Add files" and further picks or drops append to the selection. `node frontend/scripts/test-zip.mjs` tests the zip writer against `unzip`, Python `zipfile` and `ditto`.
+- Several files: when two or more files are picked or dropped, `frontend/src/islands/multi-file.ts` (loaded lazily at that moment) packs them with `frontend/src/lib/zip.js` into one store-only zip made of the original `File` objects plus headers, and that zip goes through the unchanged single-file path as `sifrio-files.zip`. The size limit applies to the finished zip. There is no format, protocol or backend change: `/f/`, the CLI and WebSSH see an ordinary `.zip`. A successful multi-file send fires `/pv?e=multi-file` — the event name only, never counts, names or sizes. "Add files" and further picks or drops append to the selection. `node frontend/scripts/test-zip.mjs` tests the zip writer against `unzip`, Python `zipfile` and `ditto`.
 - The file download island reads the link key from the URL hash first; generated file links are hash-based. Successful binary responses expose remaining downloads and TTL in response headers. Missing headers mean a legacy one-download backend.
 - Frontend file size limit is `Constants.maxFileSizeBytes = 250 * 1024 * 1024 - 64 * 1024` in `frontend/src/lib/util.js`; keep it equal to the backend's `maxFileSize`. Both describe the **plaintext** file. Each chunk request is 4 MiB; the single-request cap `maxFileUploadBodyBytes` (exactly 100 MiB) matches nginx's `100m` and Cloudflare's edge cap. Pages show the limit rounded (`250 MB`); the file page reads it from `Constants`, other pages and `llms.txt` state it as text.
 - File metadata (`name`, `type`, `size`) is packed into the encrypted payload before upload; the web app server does not store that metadata separately.
@@ -179,12 +179,12 @@ npm run build
 
 The frontend builds in two editions from the same source.
 
-- **Full** (`npm run build`, `make build`, the production deploy): the 1time.io site with every page.
-- **Self-hosted** (`SELF_HOSTED=true npm run build`; the default in `Dockerfile.web`, so GHCR images and `docker-compose.dev.yml`): the tool only. The header has the logo, Password Generator and GitHub. The pages are `/` and `/secure-file-sharing/` (the forms), `/password-generator/` (the widget only), `/v/`, `/f/`, `/my-secrets/` and `404`, and the footer is `© 2026 1time.io` linking to https://1time.io. There's no SEO copy, FAQ, JSON-LD, canonical, `og:url`/`og:image`, sitemap, `llms.txt` or `/pv` beacon. Every page shares one title (`selfHostedTitle`). Link previews stay text-only.
-- Gate anything that's for 1time.io alone with `isSelfHosted()` from `frontend/src/lib/siteConfig.js`. `astro.config.mjs` maps `SELF_HOSTED` onto `PUBLIC_SELF_HOSTED` for it.
+- **Full** (`npm run build`, `make build`, the production deploy): the sifr site with every page.
+- **Self-hosted** (`SELF_HOSTED=true npm run build`; the default in `Dockerfile.web`, so GHCR images and `docker-compose.dev.yml`): the tool only. The header has the logo, Password Generator and GitHub. The pages are `/` and `/secure-file-sharing/` (the forms), `/password-generator/` (the widget only), `/v/`, `/f/`, `/my-secrets/` and `404`, and the footer is `© 2026 sifr` linking to https://sifr. There's no SEO copy, FAQ, JSON-LD, canonical, `og:url`/`og:image`, sitemap, `llms.txt` or `/pv` beacon. Every page shares one title (`selfHostedTitle`). Link previews stay text-only.
+- Gate anything that's for sifr alone with `isSelfHosted()` from `frontend/src/lib/siteConfig.js`. `astro.config.mjs` maps `SELF_HOSTED` onto `PUBLIC_SELF_HOSTED` for it.
 - `frontend/scripts/prune-selfhosted.mjs` deletes everything in `build/` that isn't on its allowlist. A new page is therefore excluded from self-hosted by default. Add it to the allowlist only if a self-hosted instance needs it.
 - `frontend/scripts/check-links.mjs` ends every build and fails when a page links to a same-origin path missing from `build/`. `.github/workflows/frontend.yml` builds both editions on each PR. A shared component that gains a link to a full-only page must hide that link with `isSelfHosted()`.
-- "1time.io" is the brand on self-hosted instances too. Nothing rewrites it at startup, since links are built from `window.location.origin`.
+- "sifr" is the brand on self-hosted instances too. Nothing rewrites it at startup, since links are built from `window.location.origin`.
 
 ## Retired Read Notifications
 
@@ -223,7 +223,7 @@ The frontend builds in two editions from the same source.
 
 ## Domain And Branding
 
-- Public domain is `https://1time.io`.
+- Public domain is `https://sifr`.
 - **“One-time” is core product branding and high-value SEO language.** Do not remove or replace it in titles, metadata, headings, CTAs, link-ready states, or other prominent copy merely because optional multi-view/download limits exist. Keep the one-time promise as the default and qualify multi-use behavior only where the configured count is actually known.
 - `/f/` cannot know a link's download count before making the destructive download request. Its pre-download gate and metadata must therefore retain one-time wording; after download, `view-file.ts` uses the response headers to state the exact remaining-download status.
 - Treat established SEO wording as product behavior. Do not rewrite or weaken it without explicit approval, even when nearby implementation details change.
@@ -231,18 +231,18 @@ The frontend builds in two editions from the same source.
 ## Deployment
 
 - Frontend production build output: `frontend/build` (static HTML files per route)
-- Backend production binary from `make build`: `bin/1time-api` (local and Docker builds only; the production host runs the release build below).
-- Example nginx config: `configs/nginx/1time.conf`
-- nginx serves frontend statics and proxies `/api` to the Go app on the upstream `1time_backend`: `127.0.0.1:8080` or `:8081`, whichever `/etc/nginx/conf.d/1time-live.conf` links to (`configs/nginx/upstream-8080.conf` / `upstream-8081.conf`).
-- Production deploy flow: push a `deploy-*` tag on a master commit → `.github/workflows/deploy.yml` tests, builds and publishes `1time-release.tar.gz` (`1time-api` + `frontend/`) with its `.sha256` to the rolling release `deploy` → `1time-deploy-update.timer` on the host runs `scripts/1time-deploy-update` every 2 minutes → it starts the new backend on the idle port (`1time@8080` / `1time@8081`), waits for `/healthz` to answer `ok <version>`, switches the live link, reloads nginx, and stops the old instance → then it installs the frontend into `/var/www/1time` (7-day retention of retired `/_astro` files) and purges Cloudflare. The old instance drains in-flight transfers for up to 15 minutes (`TimeoutStopSec=16min`); until it exits the updater does nothing. Releases live in `/opt/1time/releases/<sha256>` (3 kept), state in `/var/lib/1time/state`.
+- Backend production binary from `make build`: `bin/sifr-api` (local and Docker builds only; the production host runs the release build below).
+- Example nginx config: `configs/nginx/sifr.conf`
+- nginx serves frontend statics and proxies `/api` to the Go app on the upstream `sifr_backend`: `127.0.0.1:8080` or `:8081`, whichever `/etc/nginx/conf.d/sifr-live.conf` links to (`configs/nginx/upstream-8080.conf` / `upstream-8081.conf`).
+- Production deploy flow: push a `deploy-*` tag on a master commit → `.github/workflows/deploy.yml` tests, builds and publishes `sifr-release.tar.gz` (`sifr-api` + `frontend/`) with its `.sha256` to the rolling release `deploy` → `sifr-deploy-update.timer` on the host runs `scripts/sifr-deploy-update` every 2 minutes → it starts the new backend on the idle port (`sifr@8080` / `sifr@8081`), waits for `/healthz` to answer `ok <version>`, switches the live link, reloads nginx, and stops the old instance → then it installs the frontend into `/var/www/sifr` (7-day retention of retired `/_astro` files) and purges Cloudflare. The old instance drains in-flight transfers for up to 15 minutes (`TimeoutStopSec=16min`); until it exits the updater does nothing. Releases live in `/opt/sifr/releases/<sha256>` (3 kept), state in `/var/lib/sifr/state`.
 - Rollback: push a new `deploy-*` tag on an older master commit.
-- `scripts/update_vm.sh` only provisions (packages, user, env file, nginx config, units, timer). One-time migration from the old single `1time.service`: run `sudo ./scripts/update_vm.sh` once; the first release then switches over with no downtime and retires the old unit. That first switch cuts in-flight transfers once (the old binary has no graceful shutdown), so run the migration at a quiet hour.
-- nginx upload ceiling is `100m` in both `configs/nginx/1time.conf` and `docker/nginx/default.conf.template` equal to the backend's `maxFileUploadBodyBytes` and to Cloudflare Free's 100 MiB edge cap — none of the three may move alone. Upload/download timeouts on `/api/saveFile` and `/api/getFile` are `10m`. Chunked uploads make the upload side per 4 MiB request; the download side still needs roughly 3.4 Mbit/s sustained for 250 MB.
+- `scripts/update_vm.sh` only provisions (packages, user, env file, nginx config, units, timer). One-time migration from the old single `sifr.service`: run `sudo ./scripts/update_vm.sh` once; the first release then switches over with no downtime and retires the old unit. That first switch cuts in-flight transfers once (the old binary has no graceful shutdown), so run the migration at a quiet hour.
+- nginx upload ceiling is `100m` in both `configs/nginx/sifr.conf` and `docker/nginx/default.conf.template` equal to the backend's `maxFileUploadBodyBytes` and to Cloudflare Free's 100 MiB edge cap — none of the three may move alone. Upload/download timeouts on `/api/saveFile` and `/api/getFile` are `10m`. Chunked uploads make the upload side per 4 MiB request; the download side still needs roughly 3.4 Mbit/s sustained for 250 MB.
 - `/api/saveFile` has its own `api_upload` zone (120 r/m, burst 63) in both nginx configs: a 250 MB file is 63 chunk requests, which `api_write` (45 r/m, burst 10) would throttle. Keep the burst at least `maxFileChunks`.
 - `/api/secretStatus` uses the `api_stats` zone (240 r/m, burst 30) in both nginx configs, so My Secrets polling cannot use up the `api_read` allowance of `/api/get` and `/api/getFile`.
 - Host nginx has an exact `/f/` location with the same sensitive-header treatment as `/v/`.
 - The docker nginx (`docker/nginx/`) sends the production security headers from `docker/nginx/snippets/`, without HSTS: TLS is the self-hoster's reverse proxy's job. Its `/v/` and `/f/` use `try_files /v/index.html =404`. `$uri/` would make the directory index redirect internally into `location /`, which drops the no-referrer headers.
-- `docker/nginx/30-1time-config.sh` writes the docker real-IP config and the rate-limit zones at container start from `TRUSTED_PROXIES`, `REAL_IP_HEADER`, `RATE_LIMIT`, `RATE_LIMIT_WRITE`, `RATE_LIMIT_UPLOAD` and `RATE_LIMIT_READ`. Its defaults match the rates above. Bursts are fixed in the script.
+- `docker/nginx/30-sifr-config.sh` writes the docker real-IP config and the rate-limit zones at container start from `TRUSTED_PROXIES`, `REAL_IP_HEADER`, `RATE_LIMIT`, `RATE_LIMIT_WRITE`, `RATE_LIMIT_UPLOAD` and `RATE_LIMIT_READ`. Its defaults match the rates above. Bursts are fixed in the script.
 - With `TRUSTED_PROXIES` empty, the script trusts only the subnets the container is attached to (read from `/proc/net/route` and `/proc/net/if_inet6`). Never default to all private ranges: on an internal network every user has a private address and could then fake `X-Forwarded-For` to bypass the limits and the access log. The script's awk avoids `^`, because busybox builds without math support reject it.
 - The nginx `try_files` directive includes `$uri/index.html` for static trailing-slash routes.
 

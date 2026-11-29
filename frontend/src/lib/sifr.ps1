@@ -1,26 +1,26 @@
 #Requires -Version 7.2
 # Put your own contact URL here (homepage, repository or mailto:); it is sent in the User-Agent.
-$OneTimeContactUrl = ''
+$SifrContactUrl = ''
 
-function ConvertTo-OneTimeBase64Url([byte[]]$Bytes) {
+function ConvertTo-SifrBase64Url([byte[]]$Bytes) {
     [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 }
 
-function ConvertFrom-OneTimeBase64Url([string]$Text) {
+function ConvertFrom-SifrBase64Url([string]$Text) {
     $standard = $Text.Replace('-', '+').Replace('_', '/')
     [Convert]::FromBase64String($standard.PadRight($standard.Length + (4 - $standard.Length % 4) % 4, '='))
 }
 
-function New-OneTimeRandomKey {
+function New-SifrRandomKey {
     $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
     $random = [Security.Cryptography.RandomNumberGenerator]
     -join (1..20 | ForEach-Object { $alphabet[$random::GetInt32($alphabet.Length)] })
 }
 
-function Get-OneTimeKeys([string]$Passphrase, [string]$RandomKey) {
+function Get-SifrKeys([string]$Passphrase, [string]$RandomKey) {
     $utf8 = [Text.Encoding]::UTF8
     $material = $utf8.GetBytes($Passphrase + $RandomKey)
-    $salt = $utf8.GetBytes('onetimelink:v2')
+    $salt = $utf8.GetBytes('Sifrlink:v2')
     $sha256 = [Security.Cryptography.HashAlgorithmName]::SHA256
     $authBytes = [Security.Cryptography.HKDF]::DeriveKey($sha256, $material, 32, $salt, $utf8.GetBytes('auth'))
     $readToken = [Convert]::ToHexString($authBytes).ToLowerInvariant()
@@ -33,20 +33,20 @@ function Get-OneTimeKeys([string]$Passphrase, [string]$RandomKey) {
     }
 }
 
-function ConvertTo-OneTimeCiphertext([string]$Text, [byte[]]$AesKey) {
+function ConvertTo-SifrCiphertext([string]$Text, [byte[]]$AesKey) {
     $plain = [Text.Encoding]::UTF8.GetBytes($Text)
     $iv = [Security.Cryptography.RandomNumberGenerator]::GetBytes(12)
     $cipher = [byte[]]::new($plain.Length)
     $tag = [byte[]]::new(16)
     $aes = [Security.Cryptography.AesGcm]::new($AesKey)
     try { $aes.Encrypt($iv, $plain, $cipher, $tag) } finally { $aes.Dispose() }
-    (ConvertTo-OneTimeBase64Url $iv) + '.' + (ConvertTo-OneTimeBase64Url ([byte[]]($cipher + $tag)))
+    (ConvertTo-SifrBase64Url $iv) + '.' + (ConvertTo-SifrBase64Url ([byte[]]($cipher + $tag)))
 }
 
-function ConvertFrom-OneTimeCiphertext([string]$Wire, [byte[]]$AesKey) {
+function ConvertFrom-SifrCiphertext([string]$Wire, [byte[]]$AesKey) {
     $ivText, $bodyText = $Wire.Split('.')
-    $iv = ConvertFrom-OneTimeBase64Url $ivText
-    $body = ConvertFrom-OneTimeBase64Url $bodyText
+    $iv = ConvertFrom-SifrBase64Url $ivText
+    $body = ConvertFrom-SifrBase64Url $bodyText
     $cipher = [byte[]]::new($body.Length - 16)
     $tag = [byte[]]::new(16)
     [Array]::Copy($body, $cipher, $cipher.Length)
@@ -57,7 +57,7 @@ function ConvertFrom-OneTimeCiphertext([string]$Wire, [byte[]]$AesKey) {
     [Text.Encoding]::UTF8.GetString($plain)
 }
 
-function Get-OneTimeOrigin([string]$Url) {
+function Get-SifrOrigin([string]$Url) {
     $uri = $null
     if (-not [Uri]::TryCreate($Url, 'Absolute', [ref]$uri) -or $uri.Scheme -notin 'http', 'https') {
         throw 'Expected an http(s) URL.'
@@ -68,18 +68,18 @@ function Get-OneTimeOrigin([string]$Url) {
     $uri.GetLeftPart('Authority')
 }
 
-function ConvertFrom-OneTimeLink([string]$Link) {
-    $origin = Get-OneTimeOrigin $Link
+function ConvertFrom-SifrLink([string]$Link) {
+    $origin = Get-SifrOrigin $Link
     $uri = [Uri]$Link
     $fragment = $uri.Fragment.TrimStart('#')
     if ($uri.AbsolutePath -cne '/v/' -or $fragment -cnotmatch '^[A-Za-z0-9_-]{42}\z') {
-        throw 'Not a 1time text link: expected /v/# followed by 42 characters.'
+        throw 'Not a sifr text link: expected /v/# followed by 42 characters.'
     }
     [pscustomobject]@{ Origin = $origin; RandomKey = $fragment.Substring(0, 20); Id = $fragment.Substring(20) }
 }
 
-function Invoke-OneTimeApi([string]$Origin, [string]$Endpoint, [hashtable]$Body) {
-    $userAgent = if ($OneTimeContactUrl) { "1time-pwsh/1.0 (+$OneTimeContactUrl)" } else { '1time-pwsh/1.0' }
+function Invoke-SifrApi([string]$Origin, [string]$Endpoint, [hashtable]$Body) {
+    $userAgent = if ($SifrContactUrl) { "sifr-pwsh/1.0 (+$SifrContactUrl)" } else { 'sifr-pwsh/1.0' }
     $request = @{
         Method             = 'Post'
         Uri                = "$Origin/api/${Endpoint}?src=pwsh"
@@ -96,25 +96,25 @@ function Invoke-OneTimeApi([string]$Origin, [string]$Endpoint, [hashtable]$Body)
             Start-Sleep -Milliseconds (250 * $attempt)
             continue
         }
-        if ($statusCode -ne 200) { throw "1time API answered HTTP $statusCode." }
+        if ($statusCode -ne 200) { throw "sifr API answered HTTP $statusCode." }
         return $response
     }
 }
 
-function New-OneTimeLink {
+function New-SifrLink {
     param(
         [Parameter(Mandatory, ValueFromPipeline)][string]$Secret,
         [ValidateRange(1, 2592000)][int]$ExpiresInSeconds = 86400,
         [ValidateRange(1, 10)][int]$Views = 1,
         [string]$Passphrase = '',
-        [string]$HostUrl = 'https://1time.io'
+        [string]$HostUrl = 'https://sifr'
     )
     process {
-        $origin = Get-OneTimeOrigin $HostUrl
-        $randomKey = New-OneTimeRandomKey
-        $keys = Get-OneTimeKeys $Passphrase $randomKey
-        $response = Invoke-OneTimeApi $origin 'saveSecret' @{
-            secretMessage = ConvertTo-OneTimeCiphertext $Secret $keys.AesKey
+        $origin = Get-SifrOrigin $HostUrl
+        $randomKey = New-SifrRandomKey
+        $keys = Get-SifrKeys $Passphrase $randomKey
+        $response = Invoke-SifrApi $origin 'saveSecret' @{
+            secretMessage = ConvertTo-SifrCiphertext $Secret $keys.AesKey
             readTokenHash = $keys.ReadTokenHash
             v             = 3
             duration      = $ExpiresInSeconds
@@ -127,18 +127,18 @@ function New-OneTimeLink {
     }
 }
 
-function Read-OneTimeLink {
+function Read-SifrLink {
     param(
         [Parameter(Mandatory)][string]$Link,
         [string]$Passphrase = ''
     )
-    $parts = ConvertFrom-OneTimeLink $Link
-    $keys = Get-OneTimeKeys $Passphrase $parts.RandomKey
-    $response = Invoke-OneTimeApi $parts.Origin 'get' @{ id = $parts.Id; hashedKey = $keys.ReadToken }
+    $parts = ConvertFrom-SifrLink $Link
+    $keys = Get-SifrKeys $Passphrase $parts.RandomKey
+    $response = Invoke-SifrApi $parts.Origin 'get' @{ id = $parts.Id; hashedKey = $keys.ReadToken }
     switch ($response.status) {
         'ok' {
             [pscustomobject]@{
-                Text      = ConvertFrom-OneTimeCiphertext $response.cryptedMessage $keys.AesKey
+                Text      = ConvertFrom-SifrCiphertext $response.cryptedMessage $keys.AesKey
                 ViewsLeft = [int]$response.viewsLeft
                 ExpiresIn = [int]$response.expiresIn
             }

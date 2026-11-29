@@ -5,7 +5,7 @@
 ## 2026-11-28 — Foundation session
 
 - New project bootstrapped as public repo `github.com/mohamedhabas11/sifr` (branch `main`).
-- Baseline imported from the 1time.io fork; design docs adopted into `docs/`.
+- Baseline imported from the sifr fork; design docs adopted into `docs/`.
 - Fork noise removed (SEO research, setup scripts, analytics/ops scripts, Redis config, dev compose, blog cluster).
 - MkDocs docs site + release-versioned GitHub Pages workflow added.
 - Docker compose replaced with profiled storage topology (sqlite | postgres | s3; local blobs).

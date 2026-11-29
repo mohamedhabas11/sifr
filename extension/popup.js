@@ -93,7 +93,7 @@ document.getElementById('save-host').addEventListener('click', async () => {
     hostInput.value = origin;
 
     // Drop access to the server we just switched away from so grants don't
-    // accumulate — but never the required 1time.io permission.
+    // accumulate — but never the required sifr permission.
     if (previous && previous !== origin && previous !== DEFAULT_ORIGIN) {
         await chrome.permissions.remove({origins: [`${previous}/*`]}).catch(() => {});
     }

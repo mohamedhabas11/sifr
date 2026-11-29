@@ -103,11 +103,11 @@ jobs:
             version="${GITHUB_REF_NAME}@${GITHUB_SHA}"
           fi
           mkdir -p dist/release
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=${version}" -o dist/release/1time-api ./backend
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=${version}" -o dist/release/sifr-api ./backend
           cp -R frontend/build dist/release/frontend
           cd dist
-          tar -czf 1time-release.tar.gz -C release 1time-api frontend
-          sha256sum 1time-release.tar.gz > 1time-release.tar.gz.sha256
+          tar -czf sifr-release.tar.gz -C release sifr-api frontend
+          sha256sum sifr-release.tar.gz > sifr-release.tar.gz.sha256
 
       - name: Publish release
         if: steps.gate.outputs.publish == 'true'
@@ -128,6 +128,6 @@ jobs:
             fi
           fi
           # Tarball first, then its checksum: a new checksum always has its tarball.
-          gh release upload deploy dist/1time-release.tar.gz --clobber
-          gh release upload deploy dist/1time-release.tar.gz.sha256 --clobber
+          gh release upload deploy dist/sifr-release.tar.gz --clobber
+          gh release upload deploy dist/sifr-release.tar.gz.sha256 --clobber
           gh release edit deploy --latest=false --notes "$notes"

@@ -1,11 +1,11 @@
-# Architecture: 1time with Entra ID and PVC-backed SQLite
+# Architecture: sifr with Entra ID and PVC-backed SQLite
 
 **Status:** Proposed architecture  
 **Deployment topology:** Single writable application replica
 
 ## 1. Context
 
-The upstream 1time project is a Go API, static Astro frontend and CLI. Its documented deployment uses Redis for secret state and filesystem storage for encrypted file blobs. Its client protocol encrypts in the browser using Web Crypto (AES-GCM with HKDF-SHA256); the decryption key is carried in the URL fragment and is not sent in the HTTP request. The server stores ciphertext and a hash/proof used to authorize retrieval.
+The upstream sifr project is a Go API, static Astro frontend and CLI. Its documented deployment uses Redis for secret state and filesystem storage for encrypted file blobs. Its client protocol encrypts in the browser using Web Crypto (AES-GCM with HKDF-SHA256); the decryption key is carried in the URL fragment and is not sent in the HTTP request. The server stores ciphertext and a hash/proof used to authorize retrieval.
 
 This proposal removes Redis while adding Entra ID authentication. It deliberately avoids changing the cryptographic protocol unless repository inspection identifies a requirement.
 
@@ -27,7 +27,7 @@ Browser -------------------+-------------------- CLI
                              |
                              v
 +-------------------------------------------------------+
-|                    1time application                   |
+|                    sifr application                   |
 |                                                       |
 |  +----------------+  +-----------------------------+ |
 |  | Authentication |  | Existing HTTP/API handlers  | |
@@ -214,14 +214,14 @@ Database transactions cannot atomically commit a filesystem operation. Design ex
 ```text
 Namespace
   |
-  +-- Deployment: 1time (replicas: 1)
+  +-- Deployment: sifr (replicas: 1)
   |      |
-  |      +-- /data/1time.db
+  |      +-- /data/sifr.db
   |      +-- /data/files/
   |      |
-  |      +-- PVC: 1time-data
+  |      +-- PVC: sifr-data
   |
-  +-- Service: 1time
+  +-- Service: sifr
   |
   +-- Ingress: HTTPS
          |

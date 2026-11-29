@@ -1,4 +1,4 @@
-module 1time
+module sifr
 
 go 1.25.0
 

@@ -125,7 +125,7 @@ if (form) {
 
     // The last view leaves the ciphertext (never the key) on this device for one more open:
     // phones reload or reopen the link after an app switch. Expired copies are swept on every load.
-    const keptPrefix = '1time:kept:';
+    const keptPrefix = 'sifr:kept:';
     const keptForMs = 10 * 60 * 1000;
     const freshCopy = (raw: string | null): string | undefined => {
         try {
@@ -204,7 +204,7 @@ if (form) {
                 if (viewsLeft === 0 && !secretKeyInput.value && matchMedia('(pointer: coarse)').matches) {
                     try {
                         // A sender opening their own link (listed by lib/mySecrets.js) is testing that it burns.
-                        if (!localStorage.getItem('1time.secretsList.v1')?.includes(`"id":"${id}"`)) {
+                        if (!localStorage.getItem('sifr.secretsList.v1')?.includes(`"id":"${id}"`)) {
                             localStorage.setItem(keptKey, JSON.stringify({c: data.cryptedMessage, t: Date.now()}));
                         }
                     } catch {

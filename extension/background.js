@@ -90,7 +90,7 @@ async function copyToClipboard(text) {
     return copied === true;
 }
 
-async function createOneTimeLink(origin, secret, expiresInSeconds) {
+async function createSifrLink(origin, secret, expiresInSeconds) {
     const randomKey = getRandomString(ProtocolConstants.randomKeyLen);
     // v3: upload SHA-256(readToken), never the token. See protocol.mjs.
     const {encryptedMessage, readTokenHash} = await encryptSecretMessage(secret, randomKey);
@@ -143,7 +143,7 @@ async function shareSelection(tab, presetSelection) {
             return;
         }
 
-        const link = await createOneTimeLink(origin, selection, expiresInSeconds);
+        const link = await createSifrLink(origin, selection, expiresInSeconds);
         // Keep the link in session storage (in-memory, never on disk, never
         // synced, not readable by pages) so the popup can show and re-copy it.
         await chrome.storage.session.set({lastLink: link});
@@ -153,12 +153,12 @@ async function shareSelection(tab, presetSelection) {
             tab.id,
             copied
                 ? 'One-time link copied to your clipboard.'
-                : 'Link created — open the 1time popup to copy it.',
+                : 'Link created — open the sifr popup to copy it.',
         );
     } catch (error) {
         // On restricted pages (chrome://, Web Store) even the toast injection
         // fails — nothing more we can do there.
-        await notify(tab.id, `1time: ${error.message}`).catch(() => {});
+        await notify(tab.id, `sifr: ${error.message}`).catch(() => {});
     }
 }
 

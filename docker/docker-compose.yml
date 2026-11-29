@@ -27,7 +27,7 @@ services:
       RATE_LIMIT_UPLOAD: "120r/m"
       RATE_LIMIT_READ: "60r/m"
     volumes:
-      - 1time-data:/data
+      - sifr-data:/data
       - ./sifr.yaml:/etc/sifr/sifr.yaml:ro
 
   postgres:
@@ -63,4 +63,4 @@ services:
 volumes:
   postgres-data:
   s3-data:
-  1time-data:
+  sifr-data:

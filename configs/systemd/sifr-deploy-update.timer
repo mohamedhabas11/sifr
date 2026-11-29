@@ -1,5 +1,5 @@
 [Unit]
-Description=1time.io: look for a new release every 2 minutes
+Description=sifr: look for a new release every 2 minutes
 
 [Timer]
 OnCalendar=*:0/2

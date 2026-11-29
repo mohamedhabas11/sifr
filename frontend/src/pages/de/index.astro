@@ -9,10 +9,10 @@ const title = 'Einmal-Link für Passwörter und Dateien erstellen';
 const description = 'Erstellen Sie kostenlos einen Einmal-Link, um ein Passwort, einen API-Schlüssel oder eine Datei sicher zu versenden. Verschlüsselt im Browser, nach dem Lesen vom Server gelöscht. Ohne Anmeldung.';
 
 const faqItems = [
-    {question: 'Ist 1time.io sicher?', answer: 'Der Inhalt wird vor dem Senden in Ihrem Browser mit AES-256-GCM verschlüsselt, und der Schlüssel zum Entschlüsseln erreicht nie den Server. Weder 1time.io noch jemand mit Zugriff auf den Server kann also lesen, was Sie teilen. Der Code ist Open Source (MIT-Lizenz) und für alle einsehbar.'},
-    {question: 'Brauche ich ein Konto oder eine App?', answer: 'Nein. 1time.io funktioniert in jedem Browser, auch auf dem Smartphone, ohne Anmeldung und ohne App. Auch der Empfänger braucht kein Konto.'},
+    {question: 'Ist sifr sicher?', answer: 'Der Inhalt wird vor dem Senden in Ihrem Browser mit AES-256-GCM verschlüsselt, und der Schlüssel zum Entschlüsseln erreicht nie den Server. Weder sifr noch jemand mit Zugriff auf den Server kann also lesen, was Sie teilen. Der Code ist Open Source (MIT-Lizenz) und für alle einsehbar.'},
+    {question: 'Brauche ich ein Konto oder eine App?', answer: 'Nein. sifr funktioniert in jedem Browser, auch auf dem Smartphone, ohne Anmeldung und ohne App. Auch der Empfänger braucht kein Konto.'},
     {question: 'Kann ich den Link per E-Mail, WhatsApp oder SMS schicken?', answer: 'Ja. In der Nachricht steht nur der Link, nicht das Passwort. Nach dem Lesen bleibt im Chat nur ein Link zurück, der nicht mehr funktioniert. Solange er ungelesen ist, kann ihn aber jeder öffnen, der ihn hat. Zusätzlichen Schutz bietet eine Passphrase, die Sie über einen anderen Kanal mitteilen.'},
-    {question: 'Was ist der Unterschied zu Password Pusher?', answer: 'Beide erzeugen Links, die ablaufen. Laut Dokumentation verschlüsselt Password Pusher die Daten auf seinem Server, nicht im Browser: Der Server erhält den Inhalt also im Klartext. 1time.io verschlüsselt im Browser, und der Server erhält nur verschlüsselte Daten, nie den Schlüssel.'},
+    {question: 'Was ist der Unterschied zu Password Pusher?', answer: 'Beide erzeugen Links, die ablaufen. Laut Dokumentation verschlüsselt Password Pusher die Daten auf seinem Server, nicht im Browser: Der Server erhält den Inhalt also im Klartext. sifr verschlüsselt im Browser, und der Server erhält nur verschlüsselte Daten, nie den Schlüssel.'},
 ];
 
 const jsonLd = [
@@ -69,7 +69,7 @@ const jsonLd = [
                 Der Server speichert nur verschlüsselte Daten und erhält nie den Schlüssel.
             </p>
 
-            <h2>So funktioniert ein Einmal-Link bei 1time.io</h2>
+            <h2>So funktioniert ein Einmal-Link bei sifr</h2>
             <ul>
                 <li><strong>Das bloße Öffnen des Links verbraucht ihn nicht.</strong> Der Inhalt wird erst entschlüsselt, wenn der Empfänger bestätigt, dass er ihn anzeigen oder die Datei herunterladen möchte. Link-Vorschauen von Messengern lösen das also nicht aus.</li>
                 <li><strong>Nach dem Lesen wird die Kopie auf dem Server gelöscht.</strong> Der Link führt dann zu nichts mehr. Was der Empfänger kopiert, gespeichert oder per Screenshot festgehalten hat, wird dadurch nicht gelöscht.</li>

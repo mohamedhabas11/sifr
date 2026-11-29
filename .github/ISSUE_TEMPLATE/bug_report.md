@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug in 1time.io
+about: Report a bug in sifr
 title: ''
 labels: bug
 assignees: ''
@@ -20,7 +20,7 @@ What you expected to happen.
 **Environment**
 - Browser: [e.g. Chrome 120, Firefox 121]
 - OS: [e.g. macOS, Windows, Linux]
-- Self-hosted or 1time.io: [hosted / self-hosted]
+- Self-hosted or sifr: [hosted / self-hosted]
 - Version (if self-hosted): [e.g. v1.0.0]
 
 **Screenshots**

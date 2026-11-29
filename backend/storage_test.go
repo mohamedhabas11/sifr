@@ -121,7 +121,7 @@ func startTestRedis(t *testing.T) *redis.Client {
 		t.Skip("redis-server is required for atomic consume-message integration tests")
 	}
 
-	tempDir, err := os.MkdirTemp("/tmp", "1time-redis-")
+	tempDir, err := os.MkdirTemp("/tmp", "sifr-redis-")
 	if err != nil {
 		t.Fatalf("create redis temp directory: %v", err)
 	}

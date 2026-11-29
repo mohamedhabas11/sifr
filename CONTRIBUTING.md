@@ -1,11 +1,11 @@
-# Contributing to 1time.io
+# Contributing to sifr
 
-Thanks for your interest in contributing! 1time.io is an open-source, zero-knowledge secret sharing tool.
+Thanks for your interest in contributing! sifr is an open-source, zero-knowledge secret sharing tool.
 
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/YOUR_USERNAME/1time.io.git`
+2. Clone your fork: `git clone https://github.com/YOUR_USERNAME/sifr.git`
 3. Set up the development environment (see below)
 4. Create a feature branch: `git checkout -b feature/your-feature`
 5. Make your changes
@@ -28,8 +28,8 @@ Thanks for your interest in contributing! 1time.io is an open-source, zero-knowl
 redis-server
 
 # Run the backend
-mkdir -p /tmp/1time-files
-export FILE_STORAGE_DIR=/tmp/1time-files
+mkdir -p /tmp/sifr-files
+export FILE_STORAGE_DIR=/tmp/sifr-files
 export REDISHOST=127.0.0.1:6379
 export REDISPASS=
 go run ./backend

@@ -1,7 +1,7 @@
-# Implementation Plan: Entra ID + Redis-free 1time
+# Implementation Plan: Entra ID + Redis-free sifr
 
 **Status:** Proposal for review  
-**Target:** A self-hosted deployment of [`shingrus/1time.io`](https://github.com/shingrus/1time.io)  
+**Target:** A self-hosted deployment of [`shingrus/sifr`](https://github.com/shingrus/sifr)  
 **Scope:** Add Entra ID authentication and replace Redis with persistent, embedded storage.
 
 ## 1. Goals

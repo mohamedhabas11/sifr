@@ -6,17 +6,17 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY backend ./backend
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-w -s" -o /out/1time-api ./backend
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-w -s" -o /out/sifr-api ./backend
 
 FROM alpine:3.21
 
-RUN apk add --no-cache ca-certificates && mkdir -p /var/lib/1time/files
+RUN apk add --no-cache ca-certificates && mkdir -p /var/lib/sifr/files
 
-COPY --from=builder /out/1time-api /usr/local/bin/1time-api
+COPY --from=builder /out/sifr-api /usr/local/bin/sifr-api
 
 ENV LISTEN_ADDR=0.0.0.0:8080
-ENV FILE_STORAGE_DIR=/var/lib/1time/files
+ENV FILE_STORAGE_DIR=/var/lib/sifr/files
 
 EXPOSE 8080
 
-CMD ["1time-api"]
+CMD ["sifr-api"]

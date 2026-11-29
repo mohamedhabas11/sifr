@@ -1,14 +1,14 @@
 {
-  "name": "@1time/cli",
+  "name": "@sifr/cli",
   "version": "0.7.0",
-  "description": "Command-line client for end-to-end encrypted one-time secret sharing on 1time.io",
+  "description": "Command-line client for end-to-end encrypted one-time secret sharing on sifr",
   "type": "module",
   "bin": {
-    "1time": "index.mjs"
+    "sifr": "index.mjs"
   },
   "keywords": [
-    "1time",
-    "1time.io",
+    "sifr",
+    "sifr",
     "cli",
     "one-time secret",
     "secret sharing",
@@ -18,14 +18,14 @@
     "api key sharing",
     "security"
   ],
-  "homepage": "https://1time.io",
+  "homepage": "https://sifr",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shingrus/1time.git",
+    "url": "git+https://github.com/shingrus/sifr.git",
     "directory": "cli"
   },
   "bugs": {
-    "url": "https://github.com/shingrus/1time/issues"
+    "url": "https://github.com/shingrus/sifr/issues"
   },
   "engines": {
     "node": ">=20"

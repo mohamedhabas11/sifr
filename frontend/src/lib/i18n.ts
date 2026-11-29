@@ -309,7 +309,7 @@ export const navText: Record<Exclude<Lang, 'en'>, NavText> = {
     },
     ja: {
         githubLabel: 'GitHubで見る',
-        about: '1time.ioについて',
+        about: 'sifrについて',
         privacy: 'プライバシー',
         contact: 'お問い合わせ',
     },
