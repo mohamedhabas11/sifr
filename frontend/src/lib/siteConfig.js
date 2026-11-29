@@ -8,7 +8,7 @@ export function isSelfHosted() {
     return import.meta.env.PUBLIC_SELF_HOSTED === 'true';
 }
 
-export const selfHostedTitle = 'sifr — One-time secret';
+export const selfHostedTitle = 'sifr — One-Time Secret';
 
 export function absoluteUrl(path = '/') {
     const normalizedPath = path.startsWith('/') ? path : `/${path}`;
