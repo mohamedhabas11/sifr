@@ -152,10 +152,13 @@ func (s *SQLiteMetadataStore) consumeText(ctx context.Context, id string, hashed
 
 	current := StoredMessage{
 		Encrypted: true,
-		Message:   message.String,
 		HashedKey: storedHash,
 		Version:   version,
 		Views:     views,
+	}
+	if err := json.Unmarshal([]byte(message.String), &current); err != nil {
+		// Backward compat: column may hold the raw ciphertext.
+		current.Message = message.String
 	}
 
 	if views > 1 {
@@ -306,11 +309,18 @@ func (s *SQLiteMetadataStore) SecretsExist(ctx context.Context, ids []string) (m
 }
 
 func (s *SQLiteMetadataStore) SaveFileRecord(ctx context.Context, storeKey string, value []byte, ttl time.Duration) (bool, error) {
+	var stored StoredFile
+	if err := json.Unmarshal(value, &stored); err != nil {
+		return false, err
+	}
+	if stored.Views <= 0 {
+		stored.Views = 1
+	}
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO secrets (id, kind, encrypted, file_uri, hashed_key, version, views, expires_at)
-		VALUES (?, ?, 1, ?, ?, ?, ?, ?)
+		INSERT INTO secrets (id, kind, encrypted, message, file_uri, hashed_key, version, views, expires_at)
+		VALUES (?, ?, 1, NULL, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO NOTHING
-	`, storeKey, secretKindFile, storeKey, string(value), time.Now().Add(ttl).Unix())
+	`, storeKey, secretKindFile, stored.FileUri, stored.HashedKey, stored.Version, stored.Views, time.Now().Add(ttl).Unix())
 	if err != nil {
 		return false, err
 	}

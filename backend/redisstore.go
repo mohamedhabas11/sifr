@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/go-redis/redis"
@@ -46,7 +48,36 @@ func (s *RedisMetadataStore) LoadFileUpload(ctx context.Context, uploadID string
 }
 
 func (s *RedisMetadataStore) StartFileUpload(ctx context.Context, uploadID string, candidate FileUpload) (FileUploadRecord, error) {
-	return startFileUpload(s.client, uploadID, candidate)
+	if err := os.MkdirAll(fileStorageDir, 0750); err != nil {
+		return FileUploadRecord{}, err
+	}
+	for attempt := 0; attempt < maxStorageIDAttempts; attempt++ {
+		storeKey, err := generateStorageID()
+		if err != nil {
+			return FileUploadRecord{}, err
+		}
+		filePath := filepath.Join(fileStorageDir, storeKey+".enc")
+		reserved, err := os.OpenFile(filePath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if os.IsExist(err) {
+			continue
+		}
+		if err != nil {
+			return FileUploadRecord{}, err
+		}
+		_ = reserved.Close()
+		now := time.Now().UTC()
+		if err := os.Chtimes(filePath, now, now.Add(fileUploadTTL)); err != nil {
+			_ = os.Remove(filePath)
+			return FileUploadRecord{}, err
+		}
+		candidate.StoreKey = storeKey
+		upload, err := claimFileUpload(s.client, uploadID, candidate)
+		if err != nil || upload.StoreKey != storeKey {
+			_ = os.Remove(filePath)
+		}
+		return upload, err
+	}
+	return FileUploadRecord{}, errStorageIDCollision
 }
 
 func (s *RedisMetadataStore) ClaimFileUploadChunk(ctx context.Context, uploadID string, index int, sum string) (bool, error) {

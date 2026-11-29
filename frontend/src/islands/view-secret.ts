@@ -238,6 +238,10 @@ if (form) {
                 revealBtn.textContent = 'Server busy — try again';
                 return;
             }
+            console.error('view-secret reveal failed', err);
+            revealBtn.disabled = false;
+            revealBtn.textContent = 'Reveal failed — try again';
+            return;
         }
 
         setLoading(false);

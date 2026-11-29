@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -13,8 +14,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
-
-	"github.com/go-redis/redis"
 )
 
 const FILE_STORAGE_DIR_VAR = "FILE_STORAGE_DIR"
@@ -126,12 +125,18 @@ var (
 	consumeMessageFromStorageFunc = consumeMessageFromStorage
 	reserveFileDownloadFunc       = reserveFileDownload
 	setFileRecordFunc             = func(storeKey string, value interface{}, ttl time.Duration) (bool, error) {
-		return getRedisClient().SetNX(getFileStoreKey(storeKey), value, ttl).Result()
+		stored, ok := value.([]byte)
+		if !ok {
+			b, err := json.Marshal(value)
+			if err != nil {
+				return false, err
+			}
+			stored = b
+		}
+		return getMetadataStore().SaveFileRecord(context.Background(), storeKey, stored, ttl)
 	}
 	incrementStoredFileCountersFunc = incrementStoredFileCounters
 	secretsExistFunc                = secretsExist
-	fileUploadRedisFunc             = getRedisClient
-	publishFileUploadFunc           = publishFileUpload
 )
 
 func apiSaveSecret(r *http.Request) (responseCode int, response []byte) {
@@ -564,7 +569,8 @@ func apiSaveFileChunk(r *http.Request) (responseCode int, response []byte) {
 	}
 	sum := hex.EncodeToString(hash.Sum(nil))
 
-	client := fileUploadRedisFunc()
+	ctx := context.Background()
+	store := getMetadataStore()
 	answerIfPublished := func(upload FileUploadRecord) bool {
 		if upload.Published && upload.sameSettings(want) && upload.Hashes[strconv.Itoa(index)] == sum {
 			responseCode = http.StatusOK
@@ -574,7 +580,7 @@ func apiSaveFileChunk(r *http.Request) (responseCode int, response []byte) {
 		return upload.Published
 	}
 	answeredFromPublication := func() bool {
-		upload, _, err := loadFileUpload(client, uploadID)
+		upload, _, err := store.LoadFileUpload(ctx, uploadID)
 		if err != nil {
 			log.Printf("apiSaveFileChunk: publication check: %v", err)
 			responseCode = http.StatusInternalServerError
@@ -583,9 +589,9 @@ func apiSaveFileChunk(r *http.Request) (responseCode int, response []byte) {
 		return answerIfPublished(upload)
 	}
 
-	upload, found, err := loadFileUpload(client, uploadID)
+	upload, found, err := store.LoadFileUpload(ctx, uploadID)
 	if err == nil && !found {
-		upload, err = startFileUpload(client, uploadID, want)
+		upload, err = startFileUpload(ctx, store, uploadID, want)
 	}
 	if err != nil {
 		log.Printf("apiSaveFileChunk: start upload: %v", err)
@@ -596,7 +602,7 @@ func apiSaveFileChunk(r *http.Request) (responseCode int, response []byte) {
 		return
 	}
 
-	writable, err := claimFileUploadChunk(client, uploadID, index, sum)
+	writable, err := store.ClaimFileUploadChunk(ctx, uploadID, index, sum)
 	if err != nil {
 		log.Printf("apiSaveFileChunk: claim chunk %d: %v", index, err)
 		responseCode = http.StatusInternalServerError
@@ -616,13 +622,8 @@ func apiSaveFileChunk(r *http.Request) (responseCode int, response []byte) {
 		responseCode = http.StatusInternalServerError
 		return
 	}
-	if err := restoreFileExpiry(client, upload.StoreKey, filePath); err != nil {
-		log.Printf("apiSaveFileChunk: restore expiry: %v", err)
-		responseCode = http.StatusInternalServerError
-		return
-	}
 
-	received, err := recordFileUploadChunk(client, uploadID, upload.StoreKey, index)
+	received, err := store.RecordFileUploadChunk(ctx, uploadID, upload.StoreKey, index)
 	if err != nil {
 		log.Printf("apiSaveFileChunk: record chunk: %v", err)
 		responseCode = http.StatusInternalServerError
@@ -637,7 +638,7 @@ func apiSaveFileChunk(r *http.Request) (responseCode int, response []byte) {
 		return
 	}
 
-	newID, err := finishFileUpload(client, uploadID, upload.FileUpload, filePath)
+	newID, err := finishFileUpload(ctx, store, uploadID, upload.FileUpload, filePath)
 	if errors.Is(err, errFileUploadFinishing) {
 		responseCode = http.StatusServiceUnavailable
 		jResponse.Status = "retry"
@@ -654,7 +655,7 @@ func apiSaveFileChunk(r *http.Request) (responseCode int, response []byte) {
 	return
 }
 
-func startFileUpload(client *redis.Client, uploadID string, want FileUpload) (FileUploadRecord, error) {
+func startFileUpload(ctx context.Context, store MetadataStore, uploadID string, want FileUpload) (FileUploadRecord, error) {
 	if err := os.MkdirAll(fileStorageDir, 0750); err != nil {
 		return FileUploadRecord{}, err
 	}
@@ -680,7 +681,7 @@ func startFileUpload(client *redis.Client, uploadID string, want FileUpload) (Fi
 		}
 
 		want.StoreKey = storeKey
-		upload, err := claimFileUpload(client, uploadID, want)
+		upload, err := store.StartFileUpload(ctx, uploadID, want)
 		if err != nil || upload.StoreKey != storeKey {
 			_ = os.Remove(filePath)
 		}
@@ -716,23 +717,10 @@ func writeFileChunk(filePath string, index int, isLast bool, chunk io.Reader, si
 	return os.Chtimes(filePath, now, now.Add(fileUploadTTL))
 }
 
-// A duplicate chunk racing completion must not shorten a live file's mtime (finishFileUpload sets the record first).
-func restoreFileExpiry(client *redis.Client, storeKey, filePath string) error {
-	ttl, err := client.PTTL(getFileStoreKey(storeKey)).Result()
-	if err != nil || ttl <= 0 {
-		return err
-	}
-	now := time.Now().UTC()
-	if err := os.Chtimes(filePath, now, now.Add(ttl)); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	return nil
-}
-
 var errFileUploadFinishing = errors.New("another request is finishing this upload")
 
-func finishFileUpload(client *redis.Client, uploadID string, upload FileUpload, filePath string) (string, error) {
-	locked, err := lockFileUploadFinish(client, uploadID)
+func finishFileUpload(ctx context.Context, store MetadataStore, uploadID string, upload FileUpload, filePath string) (string, error) {
+	locked, err := store.LockFileUploadFinish(ctx, uploadID)
 	if err != nil {
 		return "", err
 	}
@@ -740,15 +728,15 @@ func finishFileUpload(client *redis.Client, uploadID string, upload FileUpload, 
 		return "", errFileUploadFinishing
 	}
 	defer func() {
-		if err := unlockFileUploadFinish(client, uploadID); err != nil {
+		if err := store.UnlockFileUploadFinish(ctx, uploadID); err != nil {
 			log.Printf("unlockFileUploadFinish error: %v", err)
 		}
 	}()
 
-	if current, _, err := loadFileUpload(client, uploadID); err != nil || current.Published {
+	if current, _, err := store.LoadFileUpload(ctx, uploadID); err != nil || current.Published {
 		return current.StoreKey, err
 	}
-	hashes, err := loadFileUploadHashes(client, uploadID)
+	hashes, err := store.LoadFileUploadHashes(ctx, uploadID)
 	if err == nil && len(hashes) != upload.Chunks {
 		err = fmt.Errorf("upload has %d chunk hashes, want %d", len(hashes), upload.Chunks)
 	}
@@ -769,48 +757,23 @@ func finishFileUpload(client *redis.Client, uploadID string, upload FileUpload, 
 
 	now := time.Now().UTC()
 	ttl := time.Duration(upload.Duration) * time.Second
-	created, err := setFileRecordFunc(upload.StoreKey, valueToStore, ttl)
-	if err == nil && !created {
-		// A completion that died after creating the record left it for us.
-		err = adoptFileRecord(client, upload.StoreKey, filePath)
-	}
+	created, err := store.SaveFileRecord(ctx, upload.StoreKey, valueToStore, ttl)
 	if err != nil {
 		return "", err
 	}
 	if created {
-		err = os.Chtimes(filePath, now, now.Add(ttl))
-	} else {
-		err = restoreFileExpiry(client, upload.StoreKey, filePath)
-	}
-	if err != nil {
-		if created {
-			_ = client.Del(getFileStoreKey(upload.StoreKey)).Err()
+		if err := os.Chtimes(filePath, now, now.Add(ttl)); err != nil {
+			return "", err
 		}
-		return "", err
+		if err := incrementStoredFileCountersFunc(upload.Views, now); err != nil {
+			log.Printf("incrementStoredFileCounters error: %v", err)
+		}
 	}
 
-	if err := publishFileUploadFunc(client, uploadID, FileUploadRecord{FileUpload: upload, Hashes: hashes}); err != nil {
+	if err := store.PublishFileUpload(ctx, uploadID, FileUploadRecord{FileUpload: upload, Published: true, Hashes: hashes}, hashes); err != nil {
 		return "", err
-	}
-	if err := incrementStoredFileCountersFunc(upload.Views, now); err != nil {
-		log.Printf("incrementStoredFileCounters error: %v", err)
 	}
 	return upload.StoreKey, nil
-}
-
-func adoptFileRecord(client *redis.Client, storeKey, filePath string) error {
-	value, err := client.Get(getFileStoreKey(storeKey)).Result()
-	if err != nil {
-		return err
-	}
-	var existing StoredFile
-	if err := json.Unmarshal([]byte(value), &existing); err != nil {
-		return err
-	}
-	if existing.FileUri != filePath {
-		return errStorageIDCollision
-	}
-	return nil
 }
 
 // writeFileError answers with JSON rather than http.Error's text/plain: a
