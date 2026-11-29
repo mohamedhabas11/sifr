@@ -34,3 +34,7 @@
 - kind cluster runs Keycloak + PostgreSQL + MinIO + app.
 - E2E green: create → retrieve → consume; upload/download via MinIO.
 - Vanilla mode (`auth.mode: none`) still selectable.
+
+## Desired TODOs (post-MVP / backlog)
+
+- **Go CLI (`cmd/sifr`)** — ship a single static-binary CLI from this repo (no npm/runtime deps). Reimplement the protocol in Go with interop test vectors, support `send/read/send-file/read-file`, and wire into release builds. Keep npm CLI until parity is confirmed, then deprecate.
