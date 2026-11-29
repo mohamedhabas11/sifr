@@ -47,6 +47,7 @@ nav:
       - Phase 0: phase0-audit.md
   - Operations: vm-deployment.md
   - MVP Plan: mvp-plan.md
+  - Development Log: development-log.md
 
 markdown_extensions:
   - admonition
