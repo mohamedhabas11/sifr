@@ -148,6 +148,10 @@ Pull requests are welcome. For anything bigger than a small fix, please open an 
 
 If you find a security problem, please don't open a public issue. [SECURITY.md](SECURITY.md) explains how to report it privately.
 
+## Acknowledgements
+
+Sifr grew out of [1time.io](https://github.com/shingrus/1time.io) by [@shingrus](https://github.com/shingrus). Thanks for the original project and the zero-knowledge one-time secret sharing foundation it provided.
+
 ## License
 
 [MIT](LICENSE). Copyright (c) 2018-2026 sifr
