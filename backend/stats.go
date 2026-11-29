@@ -349,7 +349,11 @@ func flushCountersWithClient(client *redis.Client, pending pendingCounters, now 
 }
 
 func getOverallStoredCounterFromRedis(kind storedCounterKind) (int64, error) {
-	return getMetadataStore().GetOverallStoredCounter(context.Background(), kind)
+	store := getMetadataStore()
+	if store == nil {
+		return 0, nil
+	}
+	return store.GetOverallStoredCounter(context.Background(), kind)
 }
 
 func apiStat(r *http.Request) (responseCode int, response []byte) {

@@ -69,6 +69,10 @@ func main() {
 		log.Printf("Env %s is not set, exiting", FILE_STORAGE_DIR_VAR)
 		os.Exit(1)
 	}
+	if err := os.MkdirAll(fileStorageDir, 0750); err != nil {
+		log.Printf("failed to create %s=%s: %v", FILE_STORAGE_DIR_VAR, fileStorageDir, err)
+		os.Exit(1)
+	}
 
 	appStats.Start()
 	startFileJanitor()
