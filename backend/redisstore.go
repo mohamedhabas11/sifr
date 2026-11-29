@@ -38,7 +38,7 @@ func (s *RedisMetadataStore) SecretsExist(ctx context.Context, ids []string) (ma
 }
 
 func (s *RedisMetadataStore) SaveFileRecord(ctx context.Context, storeKey string, value []byte, ttl time.Duration) (bool, error) {
-	return setFileRecord(storeKey, value, ttl)
+	return s.client.SetNX(getFileStoreKey(storeKey), value, ttl).Result()
 }
 
 func (s *RedisMetadataStore) LoadFileUpload(ctx context.Context, uploadID string) (FileUploadRecord, bool, error) {

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
+	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	aws "github.com/aws/aws-sdk-go-v2/aws"
 )
 
 // LocalBlobStore implements BlobStore on the local filesystem, mapping a
@@ -182,7 +184,7 @@ func (b *S3BlobStore) PutChunk(ctx context.Context, uploadID string, partNumber 
 	input := &awss3.UploadPartInput{
 		Bucket:      &b.bucket,
 		UploadId:   &uploadID,
-		PartNumber: &partNumber,
+		PartNumber: aws.Int32(int32(partNumber)),
 		Body:        r,
 		ContentLength: &size,
 	}
@@ -204,10 +206,21 @@ func (b *S3BlobStore) CompleteUpload(ctx context.Context, uploadID string, parts
 		toComplete = b.parts[uploadID]
 		b.parts[uploadID] = nil
 	}
+	completeParts := make([]s3types.CompletedPart, 0, len(toComplete))
+	for _, part := range toComplete {
+		pn := int32(part.PartNumber)
+		etag := part.ETag
+		completeParts = append(completeParts, s3types.CompletedPart{
+			PartNumber: &pn,
+			ETag:       &etag,
+		})
+	}
 	input := &awss3.CompleteMultipartUploadInput{
-		Bucket:    &b.bucket,
+		Bucket:   &b.bucket,
 		UploadId: &uploadID,
-		Parts:     toComplete,
+		MultipartUpload: &s3types.CompletedMultipartUpload{
+			Parts: completeParts,
+		},
 	}
 	_, err := b.client.CompleteMultipartUpload(ctx, input)
 	return err

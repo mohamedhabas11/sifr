@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"os"
 	"strconv"
 	"time"
 
@@ -40,15 +41,15 @@ CREATE TABLE IF NOT EXISTS file_uploads (
 );
 CREATE TABLE IF NOT EXISTS file_upload_hashes (
     upload_id TEXT NOT NULL,
-    index INTEGER NOT NULL,
+    chunk_index INTEGER NOT NULL,
     sum TEXT NOT NULL,
-    PRIMARY KEY (upload_id, index)
+    PRIMARY KEY (upload_id, chunk_index)
 );
 CREATE TABLE IF NOT EXISTS file_upload_chunks (
     upload_id TEXT NOT NULL,
-    index INTEGER NOT NULL,
+    chunk_index INTEGER NOT NULL,
     received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (upload_id, index)
+    PRIMARY KEY (upload_id, chunk_index)
 );
 CREATE TABLE IF NOT EXISTS file_upload_locks (
     upload_id TEXT PRIMARY KEY,
@@ -95,8 +96,14 @@ func (s *PostgresMetadataStore) SaveMessage(ctx context.Context, value []byte, d
 			INSERT INTO secrets (id, kind, encrypted, message, file_uri, hashed_key, version, views, expires_at)
 			VALUES ($1, $2, true, $3, NULL, $4, $5, $6, $7)
 		`, newKey, secretKindText, string(value), stored.HashedKey, stored.Version, stored.Views, time.Now().Add(duration).Unix())
-		if err == nil && result.RowsAffected() == 1 {
-			return newKey, nil
+		if err == nil {
+			affected, raErr := result.RowsAffected()
+			if raErr != nil {
+				return "", raErr
+			}
+			if affected == 1 {
+				return newKey, nil
+			}
 		}
 		if isUniqueViolation(err) {
 			if attempt == maxStorageIDAttempts-1 {
@@ -153,7 +160,6 @@ func (s *PostgresMetadataStore) consumeText(ctx context.Context, id string, hash
 	current := StoredMessage{
 		Encrypted: true,
 		Message:   message.String,
-		FileUri:   fileUri.String,
 		HashedKey: storedHash,
 		Version:   version,
 		Views:     views,
@@ -166,7 +172,7 @@ func (s *PostgresMetadataStore) consumeText(ctx context.Context, id string, hash
 				_ = tx.Rollback()
 				return StoredMessage{}, 0, 0, "error", err
 			}
-			if _, err := tx.Commit(); err != nil {
+			if err := tx.Commit(); err != nil {
 				return StoredMessage{}, 0, 0, "error", err
 			}
 			return current, views - 1, int(expiresIn / time.Second), "ok", nil
@@ -177,7 +183,7 @@ func (s *PostgresMetadataStore) consumeText(ctx context.Context, id string, hash
 		_ = tx.Rollback()
 		return StoredMessage{}, 0, 0, "error", err
 	}
-	if _, err := tx.Commit(); err != nil {
+	if err := tx.Commit(); err != nil {
 		return StoredMessage{}, 0, 0, "error", err
 	}
 	return current, 0, 0, "ok", nil
@@ -236,21 +242,27 @@ func (s *PostgresMetadataStore) ReserveFileDownload(ctx context.Context, id stri
 		return FileDownloadReservation{}, "no message", nil
 	}
 
+	file, isFile := reader.(*os.File)
+	if !isFile {
+		_ = file.Close()
+		return FileDownloadReservation{}, "error", errors.New("blob backend open did not return a file handle")
+	}
+
 	if views > 1 {
 		expiresIn := time.Unix(expiresAt, 0).Sub(time.Now().UTC())
 		if expiresIn > 0 {
 			if _, err := tx.ExecContext(ctx, `UPDATE secrets SET views = views - 1 WHERE id = $1 AND kind = $2`, id, secretKindFile); err != nil {
-				_ = reader.Close()
+				_ = file.Close()
 				_ = tx.Rollback()
 				return FileDownloadReservation{}, "error", err
 			}
-			if _, err := tx.Commit(); err != nil {
-				_ = reader.Close()
+			if err := tx.Commit(); err != nil {
+				_ = file.Close()
 				return FileDownloadReservation{}, "error", err
 			}
 			return FileDownloadReservation{
 				StoredFile:       current,
-				File:             reader,
+				File:             file,
 				ViewsLeft:        views - 1,
 				ExpiresInSeconds: int(expiresIn / time.Second),
 			}, "ok", nil
@@ -258,17 +270,17 @@ func (s *PostgresMetadataStore) ReserveFileDownload(ctx context.Context, id stri
 	}
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM secrets WHERE id = $1 AND kind = $2`, id, secretKindFile); err != nil {
-		_ = reader.Close()
+		_ = file.Close()
 		_ = tx.Rollback()
 		return FileDownloadReservation{}, "error", err
 	}
-	if _, err := tx.Commit(); err != nil {
-		_ = reader.Close()
+	if err := tx.Commit(); err != nil {
+		_ = file.Close()
 		return FileDownloadReservation{}, "error", err
 	}
 	return FileDownloadReservation{
 		StoredFile:       current,
-		File:             reader,
+		File:             file,
 		ViewsLeft:        0,
 		ExpiresInSeconds: 0,
 	}, "ok", nil
@@ -321,7 +333,11 @@ func (s *PostgresMetadataStore) SaveFileRecord(ctx context.Context, storeKey str
 	if err != nil {
 		return false, err
 	}
-	return result.RowsAffected() == 1, nil
+	affected, raErr := result.RowsAffected()
+	if raErr != nil {
+		return false, raErr
+	}
+	return affected == 1, nil
 }
 
 func (s *PostgresMetadataStore) LoadFileUpload(ctx context.Context, uploadID string) (FileUploadRecord, bool, error) {
@@ -366,7 +382,11 @@ func (s *PostgresMetadataStore) StartFileUpload(ctx context.Context, uploadID st
 	if err != nil {
 		return FileUploadRecord{}, err
 	}
-	if result.RowsAffected() == 0 {
+	affected, raErr := result.RowsAffected()
+	if raErr != nil {
+		return FileUploadRecord{}, raErr
+	}
+	if affected == 0 {
 		// A concurrent finish claimed the upload id first; adopt its state.
 		upload, found, err := s.LoadFileUpload(ctx, uploadID)
 		if err != nil || !found {
@@ -379,17 +399,21 @@ func (s *PostgresMetadataStore) StartFileUpload(ctx context.Context, uploadID st
 
 func (s *PostgresMetadataStore) ClaimFileUploadChunk(ctx context.Context, uploadID string, index int, sum string) (bool, error) {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO file_upload_hashes (upload_id, index, sum) VALUES ($1, $2, $3)
-		ON CONFLICT (upload_id, index) DO NOTHING
+		INSERT INTO file_upload_hashes (upload_id, chunk_index, sum) VALUES ($1, $2, $3)
+		ON CONFLICT (upload_id, chunk_index) DO NOTHING
 	`, uploadID, index, sum)
 	if err != nil {
 		return false, err
 	}
-	if result.RowsAffected() == 1 {
+	affected, raErr := result.RowsAffected()
+	if raErr != nil {
+		return false, raErr
+	}
+	if affected == 1 {
 		return true, nil
 	}
 	var stored string
-	if err := s.db.QueryRowContext(ctx, `SELECT sum FROM file_upload_hashes WHERE upload_id = $1 AND index = $2`, uploadID, index).Scan(&stored); err != nil {
+	if err := s.db.QueryRowContext(ctx, `SELECT sum FROM file_upload_hashes WHERE upload_id = $1 AND chunk_index = $2`, uploadID, index).Scan(&stored); err != nil {
 		return false, err
 	}
 	return stored == sum, nil
@@ -397,7 +421,7 @@ func (s *PostgresMetadataStore) ClaimFileUploadChunk(ctx context.Context, upload
 
 func (s *PostgresMetadataStore) RecordFileUploadChunk(ctx context.Context, uploadID string, storeKey string, index int) (int64, error) {
 	if _, err := s.db.ExecContext(ctx, `
-		INSERT INTO file_upload_chunks (upload_id, index) VALUES ($1, $2) ON CONFLICT (upload_id, index) DO NOTHING
+		INSERT INTO file_upload_chunks (upload_id, chunk_index) VALUES ($1, $2) ON CONFLICT (upload_id, chunk_index) DO NOTHING
 	`, uploadID, index); err != nil {
 		return 0, err
 	}
@@ -446,7 +470,11 @@ func (s *PostgresMetadataStore) LockFileUploadFinish(ctx context.Context, upload
 	if err != nil {
 		return false, err
 	}
-	return result.RowsAffected() == 1, nil
+	affected, raErr := result.RowsAffected()
+	if raErr != nil {
+		return false, raErr
+	}
+	return affected == 1, nil
 }
 
 func (s *PostgresMetadataStore) UnlockFileUploadFinish(ctx context.Context, uploadID string) error {

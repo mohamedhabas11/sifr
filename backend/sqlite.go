@@ -6,8 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
+	"os"
 	"strconv"
 	"time"
+
+	_ "modernc.org/sqlite"
 )
 
 // sqliteSchema is the MVP metadata schema, kept equivalent to the PostgreSQL
@@ -39,15 +43,15 @@ CREATE TABLE IF NOT EXISTS file_uploads (
 );
 CREATE TABLE IF NOT EXISTS file_upload_hashes (
     upload_id TEXT NOT NULL,
-    index INTEGER NOT NULL,
+    chunk_index INTEGER NOT NULL,
     sum TEXT NOT NULL,
-    PRIMARY KEY (upload_id, index)
+    PRIMARY KEY (upload_id, chunk_index)
 );
 CREATE TABLE IF NOT EXISTS file_upload_chunks (
     upload_id TEXT NOT NULL,
-    index INTEGER NOT NULL,
+    chunk_index INTEGER NOT NULL,
     received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (upload_id, index)
+    PRIMARY KEY (upload_id, chunk_index)
 );
 CREATE TABLE IF NOT EXISTS file_upload_locks (
     upload_id TEXT PRIMARY KEY,
@@ -72,9 +76,11 @@ type SQLiteMetadataStore struct {
 // applies the MVP schema. The blob store holds the encrypted file blobs.
 func NewSQLiteMetadataStore(db *sql.DB, blob BlobStore) *SQLiteMetadataStore {
 	if _, err := db.ExecContext(context.Background(), "PRAGMA busy_timeout = 5000"); err != nil {
+		log.Printf("storage: sqlite pragma error: %v", err)
 		return nil
 	}
 	if _, err := db.ExecContext(context.Background(), sqliteSchema); err != nil {
+		log.Printf("storage: sqlite schema error: %v", err)
 		return nil
 	}
 	return &SQLiteMetadataStore{db: db, blob: blob}
@@ -94,8 +100,14 @@ func (s *SQLiteMetadataStore) SaveMessage(ctx context.Context, value []byte, dur
 			INSERT INTO secrets (id, kind, encrypted, message, file_uri, hashed_key, version, views, expires_at)
 			VALUES (?, ?, 1, ?, NULL, ?, ?, ?, ?)
 		`, newKey, secretKindText, string(value), stored.HashedKey, stored.Version, stored.Views, time.Now().Add(duration).Unix())
-		if err == nil && result.RowsAffected() == 1 {
-			return newKey, nil
+		if err == nil {
+			affected, raErr := result.RowsAffected()
+			if raErr != nil {
+				return "", raErr
+			}
+			if affected == 1 {
+				return newKey, nil
+			}
 		}
 		if attempt == maxStorageIDAttempts-1 {
 			return "", errStorageIDCollision
@@ -140,7 +152,6 @@ func (s *SQLiteMetadataStore) consumeText(ctx context.Context, id string, hashed
 	current := StoredMessage{
 		Encrypted: true,
 		Message:   message.String,
-		FileUri:   fileUri.String,
 		HashedKey: storedHash,
 		Version:   version,
 		Views:     views,
@@ -153,7 +164,7 @@ func (s *SQLiteMetadataStore) consumeText(ctx context.Context, id string, hashed
 				_ = tx.Rollback()
 				return StoredMessage{}, 0, 0, "error", err
 			}
-			if _, err := tx.Commit(); err != nil {
+			if err := tx.Commit(); err != nil {
 				return StoredMessage{}, 0, 0, "error", err
 			}
 			return current, views - 1, int(expiresIn / time.Second), "ok", nil
@@ -164,7 +175,7 @@ func (s *SQLiteMetadataStore) consumeText(ctx context.Context, id string, hashed
 		_ = tx.Rollback()
 		return StoredMessage{}, 0, 0, "error", err
 	}
-	if _, err := tx.Commit(); err != nil {
+	if err := tx.Commit(); err != nil {
 		return StoredMessage{}, 0, 0, "error", err
 	}
 	return current, 0, 0, "ok", nil
@@ -221,21 +232,27 @@ func (s *SQLiteMetadataStore) ReserveFileDownload(ctx context.Context, id string
 		return FileDownloadReservation{}, "no message", nil
 	}
 
+	file, isFile := reader.(*os.File)
+	if !isFile {
+		_ = reader.Close()
+		return FileDownloadReservation{}, "error", errors.New("blob backend open did not return a file handle")
+	}
+
 	if views > 1 {
 		expiresIn := time.Unix(expiresAt, 0).Sub(time.Now().UTC())
 		if expiresIn > 0 {
 			if _, err := tx.ExecContext(ctx, `UPDATE secrets SET views = views - 1 WHERE id = ? AND kind = ?`, id, secretKindFile); err != nil {
-				_ = reader.Close()
+				_ = file.Close()
 				_ = tx.Rollback()
 				return FileDownloadReservation{}, "error", err
 			}
-			if _, err := tx.Commit(); err != nil {
-				_ = reader.Close()
+			if err := tx.Commit(); err != nil {
+				_ = file.Close()
 				return FileDownloadReservation{}, "error", err
 			}
 			return FileDownloadReservation{
 				StoredFile:       current,
-				File:             reader,
+				File:             file,
 				ViewsLeft:        views - 1,
 				ExpiresInSeconds: int(expiresIn / time.Second),
 			}, "ok", nil
@@ -243,17 +260,17 @@ func (s *SQLiteMetadataStore) ReserveFileDownload(ctx context.Context, id string
 	}
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM secrets WHERE id = ? AND kind = ?`, id, secretKindFile); err != nil {
-		_ = reader.Close()
+		_ = file.Close()
 		_ = tx.Rollback()
 		return FileDownloadReservation{}, "error", err
 	}
-	if _, err := tx.Commit(); err != nil {
-		_ = reader.Close()
+	if err := tx.Commit(); err != nil {
+		_ = file.Close()
 		return FileDownloadReservation{}, "error", err
 	}
 	return FileDownloadReservation{
 		StoredFile:       current,
-		File:             reader,
+		File:             file,
 		ViewsLeft:        0,
 		ExpiresInSeconds: 0,
 	}, "ok", nil
@@ -295,7 +312,11 @@ func (s *SQLiteMetadataStore) SaveFileRecord(ctx context.Context, storeKey strin
 	if err != nil {
 		return false, err
 	}
-	return result.RowsAffected() == 1, nil
+	affected, raErr := result.RowsAffected()
+	if raErr != nil {
+		return false, raErr
+	}
+	return affected == 1, nil
 }
 
 func (s *SQLiteMetadataStore) LoadFileUpload(ctx context.Context, uploadID string) (FileUploadRecord, bool, error) {
@@ -340,7 +361,11 @@ func (s *SQLiteMetadataStore) StartFileUpload(ctx context.Context, uploadID stri
 	if err != nil {
 		return FileUploadRecord{}, err
 	}
-	if result.RowsAffected() == 0 {
+	affected, raErr := result.RowsAffected()
+	if raErr != nil {
+		return FileUploadRecord{}, raErr
+	}
+	if affected == 0 {
 		upload, found, err := s.LoadFileUpload(ctx, uploadID)
 		if err != nil || !found {
 			return FileUploadRecord{}, fmt.Errorf("upload %s vanished while being claimed", uploadID)
@@ -352,17 +377,21 @@ func (s *SQLiteMetadataStore) StartFileUpload(ctx context.Context, uploadID stri
 
 func (s *SQLiteMetadataStore) ClaimFileUploadChunk(ctx context.Context, uploadID string, index int, sum string) (bool, error) {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO file_upload_hashes (upload_id, index, sum) VALUES (?, ?, ?)
-		ON CONFLICT (upload_id, index) DO NOTHING
+		INSERT INTO file_upload_hashes (upload_id, chunk_index, sum) VALUES (?, ?, ?)
+		ON CONFLICT (upload_id, chunk_index) DO NOTHING
 	`, uploadID, index, sum)
 	if err != nil {
 		return false, err
 	}
-	if result.RowsAffected() == 1 {
+	affected, raErr := result.RowsAffected()
+	if raErr != nil {
+		return false, raErr
+	}
+	if affected == 1 {
 		return true, nil
 	}
 	var stored string
-	if err := s.db.QueryRowContext(ctx, `SELECT sum FROM file_upload_hashes WHERE upload_id = ? AND index = ?`, uploadID, index).Scan(&stored); err != nil {
+	if err := s.db.QueryRowContext(ctx, `SELECT sum FROM file_upload_hashes WHERE upload_id = ? AND chunk_index = ?`, uploadID, index).Scan(&stored); err != nil {
 		return false, err
 	}
 	return stored == sum, nil
@@ -370,7 +399,7 @@ func (s *SQLiteMetadataStore) ClaimFileUploadChunk(ctx context.Context, uploadID
 
 func (s *SQLiteMetadataStore) RecordFileUploadChunk(ctx context.Context, uploadID string, storeKey string, index int) (int64, error) {
 	if _, err := s.db.ExecContext(ctx, `
-		INSERT INTO file_upload_chunks (upload_id, index) VALUES (?, ?) ON CONFLICT (upload_id, index) DO NOTHING
+		INSERT INTO file_upload_chunks (upload_id, chunk_index) VALUES (?, ?) ON CONFLICT (upload_id, chunk_index) DO NOTHING
 	`, uploadID, index); err != nil {
 		return 0, err
 	}
@@ -419,7 +448,11 @@ func (s *SQLiteMetadataStore) LockFileUploadFinish(ctx context.Context, uploadID
 	if err != nil {
 		return false, err
 	}
-	return result.RowsAffected() == 1, nil
+	affected, raErr := result.RowsAffected()
+	if raErr != nil {
+		return false, raErr
+	}
+	return affected == 1, nil
 }
 
 func (s *SQLiteMetadataStore) UnlockFileUploadFinish(ctx context.Context, uploadID string) error {
