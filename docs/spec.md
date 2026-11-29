@@ -1,7 +1,7 @@
 # Product and Technical Specification: Entra-authenticated sifr
 
 **Status:** Draft for review  
-**System:** Fork/custom deployment of `shingrus/sifr`
+**System:** Fork/custom deployment of `mohamedhabas11/sifr`
 
 ## 1. Purpose
 

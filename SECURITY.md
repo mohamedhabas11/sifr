@@ -8,7 +8,7 @@ If you discover a security vulnerability in sifr, please report it responsibly.
 
 Instead, please email security concerns to the repository maintainer via GitHub's private vulnerability reporting feature:
 
-1. Go to the [Security tab](https://github.com/shingrus/sifr/security) of this repository
+1. Go to the [Security tab](https://github.com/mohamedhabas11/sifr/security) of this repository
 2. Click "Report a vulnerability"
 3. Provide a detailed description of the vulnerability
 

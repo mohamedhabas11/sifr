@@ -54,7 +54,7 @@ const jsonLd = [
         '@type': 'SoftwareApplication',
         name: 'sifr (self-hosted)',
         url: absoluteUrl('/self-hosted/'),
-        downloadUrl: 'https://github.com/shingrus/sifr',
+        downloadUrl: 'https://github.com/mohamedhabas11/sifr',
         description: 'Self-hosted, zero-knowledge one-time secret and file sharing server, deployed with Docker Compose.',
         applicationCategory: 'SecurityApplication',
         operatingSystem: 'Linux, Docker (amd64, arm64)',
@@ -96,13 +96,13 @@ const jsonLd = [
 
         <div class="article-body">
             <p>On any machine with Docker:</p>
-            <pre><code>curl -fsSLO https://raw.githubusercontent.com/shingrus/sifr/master/docker-compose.yml && docker compose up -d --pull always</code></pre>
+            <pre><code>curl -fsSLO https://raw.githubusercontent.com/mohamedhabas11/sifr/master/docker-compose.yml && docker compose up -d --pull always</code></pre>
             <p>Then open <code>http://localhost:8080</code>. Settings, HTTPS and the rest are below.</p>
 
             <h2>Deploying it</h2>
             <p>To change the settings later, start from the example <code>.env</code> file:</p>
-            <pre><code>curl -O https://raw.githubusercontent.com/shingrus/sifr/master/docker-compose.yml
-curl -O https://raw.githubusercontent.com/shingrus/sifr/master/.env.example
+            <pre><code>curl -O https://raw.githubusercontent.com/mohamedhabas11/sifr/master/docker-compose.yml
+curl -O https://raw.githubusercontent.com/mohamedhabas11/sifr/master/.env.example
 cp .env.example .env
 docker compose up -d --pull always</code></pre>
             <p>
@@ -251,7 +251,7 @@ docker compose up -d --pull always</code></pre>
             <h2>Getting started</h2>
             <p>
                 The source, the compose file and the full list of settings are on
-                <a href="https://github.com/shingrus/sifr" target="_blank" rel="noopener noreferrer">GitHub</a>.
+                <a href="https://github.com/mohamedhabas11/sifr" target="_blank" rel="noopener noreferrer">GitHub</a>.
                 If you'd like to see it work first, <a href="/">make a one-time link on {siteHost}</a>. A self-hosted
                 instance behaves exactly the same way.
             </p>

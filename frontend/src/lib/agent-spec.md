@@ -1,7 +1,7 @@
 # Build a sifr client
 
 > Paste this whole document into your coding agent. It is the complete spec for creating and reading sifr one-time links from any language.
-> Canonical implementation: https://github.com/shingrus/sifr/blob/master/frontend/src/lib/protocol.mjs
+> Canonical implementation: https://github.com/mohamedhabas11/sifr/blob/master/frontend/src/lib/protocol.mjs
 
 Save scheme v3 · API version 1
 
@@ -182,7 +182,7 @@ Self-reported and never used for access control. It lets us see your integration
 - Names already taken: `dev`, `cli`, `ext`, `zap`, `webssh`.
 - Always set your own User-Agent: generic library defaults (`python-requests`, `Go-http-client`, `node`) are indistinguishable from scripts and scanners.
 - Put a contact URL in the User-Agent comment, the way crawlers do: `User-Agent: MyApp/1.2 (+https://myapp.example)`. A homepage, a repository or a `mailto:` address all work. Nothing else in a request says who you are, so this is the only way we can reach you before a protocol change.
-- Built something? Tell us at https://github.com/shingrus/sifr/issues and we will list it on https://sifr/developers/
+- Built something? Tell us at https://github.com/mohamedhabas11/sifr/issues and we will list it on https://sifr/developers/
 
 ## 7. Test vectors
 

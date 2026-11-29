@@ -21,11 +21,11 @@
   "homepage": "https://sifr",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shingrus/sifr.git",
+    "url": "git+https://github.com/mohamedhabas11/sifr.git",
     "directory": "cli"
   },
   "bugs": {
-    "url": "https://github.com/shingrus/sifr/issues"
+    "url": "https://github.com/mohamedhabas11/sifr/issues"
   },
   "engines": {
     "node": ">=20"

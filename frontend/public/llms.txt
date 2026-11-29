@@ -123,7 +123,7 @@ Developer facts:
 
 ## Source
 
-- [Source code on GitHub (MIT)](https://github.com/shingrus/sifr): Open-source web app and CLI
+- [Source code on GitHub (MIT)](https://github.com/mohamedhabas11/sifr): Open-source web app and CLI
 
 ## Attribution
 

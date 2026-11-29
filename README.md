@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/shingrus/sifr?style=flat-square" alt="License"></a>
-  <a href="https://github.com/shingrus/sifr/releases"><img src="https://img.shields.io/github/v/release/shingrus/sifr?style=flat-square" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/mohamedhabas11/sifr?style=flat-square" alt="License"></a>
+  <a href="https://github.com/mohamedhabas11/sifr/releases"><img src="https://img.shields.io/github/v/release/mohamedhabas11/sifr?style=flat-square" alt="Release"></a>
   <a href="https://www.npmjs.com/package/@sifr/cli"><img src="https://img.shields.io/npm/v/@sifr/cli?style=flat-square&label=cli" alt="npm"></a>
 </p>
 
@@ -58,8 +58,8 @@ Files go through the same steps. The browser encrypts the file together with its
 You can run your own instance for your team, on your own domain. The self-hosted build is only the tool itself, meaning text and file sharing, the password generator and My Secrets. There's no blog, no marketing pages and no analytics, and it doesn't load anything from other hosts. Links are built from whatever address people open it at, so there's no hostname to set.
 
 ```bash
-curl -O https://raw.githubusercontent.com/shingrus/sifr/master/docker-compose.yml
-curl -O https://raw.githubusercontent.com/shingrus/sifr/master/.env.example
+curl -O https://raw.githubusercontent.com/mohamedhabas11/sifr/master/docker-compose.yml
+curl -O https://raw.githubusercontent.com/mohamedhabas11/sifr/master/.env.example
 cp .env.example .env
 docker compose up -d --pull always
 ```
@@ -67,7 +67,7 @@ docker compose up -d --pull always
 That gives you three containers on `http://localhost:8080`: Redis, the Go API, and nginx serving the frontend. Data goes under `DATA_DIR`, and the images are built for amd64 and arm64. If you'd rather build from source:
 
 ```bash
-git clone https://github.com/shingrus/sifr.git && cd sifr
+git clone https://github.com/mohamedhabas11/sifr.git && cd sifr
 cp .env.example .env
 docker compose -f docker-compose.dev.yml up -d --build
 ```

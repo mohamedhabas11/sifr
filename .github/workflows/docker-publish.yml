@@ -13,12 +13,12 @@ on:
 # sifr to sifr, leaving the documented packages frozen for six months.
 env:
   REGISTRY: ghcr.io
-  BACKEND_IMAGE: ghcr.io/shingrus/sifr-backend
-  WEB_IMAGE: ghcr.io/shingrus/sifr-web
+  BACKEND_IMAGE: ghcr.io/mohamedhabas11/sifr-backend
+  WEB_IMAGE: ghcr.io/mohamedhabas11/sifr-web
   # Where the repo-slug name published from Mar-Sep 2026. Kept as a second
   # target so anyone who pinned it during that window does not break.
-  BACKEND_IMAGE_ALT: ghcr.io/shingrus/sifr-backend
-  WEB_IMAGE_ALT: ghcr.io/shingrus/sifr-web
+  BACKEND_IMAGE_ALT: ghcr.io/mohamedhabas11/sifr-backend
+  WEB_IMAGE_ALT: ghcr.io/mohamedhabas11/sifr-web
 
 jobs:
   build-and-push:
