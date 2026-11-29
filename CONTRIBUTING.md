@@ -55,7 +55,7 @@ npm test
 
 ```bash
 cp .env.example .env
-docker compose -f docker-compose.dev.yml up --build
+docker compose -f docker/docker-compose.yml --profile sqlite up --build
 ```
 
 ## What to Contribute
