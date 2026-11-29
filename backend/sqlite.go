@@ -423,7 +423,7 @@ func (s *SQLiteMetadataStore) RecordFileUploadChunk(ctx context.Context, uploadI
 }
 
 func (s *SQLiteMetadataStore) LoadFileUploadHashes(ctx context.Context, uploadID string) (map[string]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT index, sum FROM file_upload_hashes WHERE upload_id = ?`, uploadID)
+	rows, err := s.db.QueryContext(ctx, `SELECT chunk_index, sum FROM file_upload_hashes WHERE upload_id = ?`, uploadID)
 	if err != nil {
 		return nil, err
 	}

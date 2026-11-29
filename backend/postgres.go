@@ -446,7 +446,7 @@ func (s *PostgresMetadataStore) RecordFileUploadChunk(ctx context.Context, uploa
 }
 
 func (s *PostgresMetadataStore) LoadFileUploadHashes(ctx context.Context, uploadID string) (map[string]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT index, sum FROM file_upload_hashes WHERE upload_id = $1`, uploadID)
+	rows, err := s.db.QueryContext(ctx, `SELECT chunk_index, sum FROM file_upload_hashes WHERE upload_id = $1`, uploadID)
 	if err != nil {
 		return nil, err
 	}
