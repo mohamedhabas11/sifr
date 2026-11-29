@@ -13,7 +13,8 @@
 
 ### M1 — Storage abstraction
 - Add narrow `MetadataStore` interface + PostgreSQL implementation; `BlobStore` interface + S3 implementation.
-- **Status:** In Progress
+- **Status:** In Progress — dev subagent attempt failed (provider usage limit); implementation resumed in-session. Local `go build` blocked by toolchain (`go1.15.6` vs module `go 1.25.0`); use `golang:1.25-alpine` (Docker) or newer local toolchain to verify.
+- MVP path frozen: SQLite metadata + local filesystem blob store (S3/MinIO deferred).
 
 ### M2 — OIDC integration
 - OIDC client (Dex), sessions, `auth.mode: oidc` wiring.
