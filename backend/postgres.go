@@ -135,6 +135,7 @@ func (s *PostgresMetadataStore) consumeText(ctx context.Context, id string, hash
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	var encrypted bool
 	var message sql.NullString
 	var fileUri sql.NullString
 	var storedHash string
@@ -144,7 +145,7 @@ func (s *PostgresMetadataStore) consumeText(ctx context.Context, id string, hash
 	if err := tx.QueryRowContext(ctx, `
 		SELECT encrypted, message, file_uri, hashed_key, version, views, expires_at
 		FROM secrets WHERE id = $1 AND kind = $2 FOR UPDATE
-	`, id, secretKindText).Scan(&message, &fileUri, &storedHash, &version, &views, &expiresAt); err != nil {
+	`, id, secretKindText).Scan(&encrypted, &message, &fileUri, &storedHash, &version, &views, &expiresAt); err != nil {
 		_ = tx.Rollback()
 		if errors.Is(err, sql.ErrNoRows) {
 			return StoredMessage{}, 0, 0, "no message", nil
@@ -200,6 +201,7 @@ func (s *PostgresMetadataStore) ReserveFileDownload(ctx context.Context, id stri
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	var encrypted bool
 	var message sql.NullString
 	var fileUri sql.NullString
 	var storedHash string
@@ -209,7 +211,7 @@ func (s *PostgresMetadataStore) ReserveFileDownload(ctx context.Context, id stri
 	if err := tx.QueryRowContext(ctx, `
 		SELECT encrypted, message, file_uri, hashed_key, version, views, expires_at
 		FROM secrets WHERE id = $1 AND kind = $2 FOR UPDATE
-	`, id, secretKindFile).Scan(&message, &fileUri, &storedHash, &version, &views, &expiresAt); err != nil {
+	`, id, secretKindFile).Scan(&encrypted, &message, &fileUri, &storedHash, &version, &views, &expiresAt); err != nil {
 		_ = tx.Rollback()
 		if errors.Is(err, sql.ErrNoRows) {
 			return FileDownloadReservation{}, "no message", nil

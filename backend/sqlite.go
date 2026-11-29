@@ -127,6 +127,7 @@ func (s *SQLiteMetadataStore) consumeText(ctx context.Context, id string, hashed
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	var encrypted int
 	var message sql.NullString
 	var fileUri sql.NullString
 	var storedHash string
@@ -136,7 +137,7 @@ func (s *SQLiteMetadataStore) consumeText(ctx context.Context, id string, hashed
 	if err := tx.QueryRowContext(ctx, `
 		SELECT encrypted, message, file_uri, hashed_key, version, views, expires_at
 		FROM secrets WHERE id = ? AND kind = ?
-	`, id, secretKindText).Scan(&message, &fileUri, &storedHash, &version, &views, &expiresAt); err != nil {
+	`, id, secretKindText).Scan(&encrypted, &message, &fileUri, &storedHash, &version, &views, &expiresAt); err != nil {
 		_ = tx.Rollback()
 		if errors.Is(err, sql.ErrNoRows) {
 			return StoredMessage{}, 0, 0, "no message", nil
@@ -192,6 +193,7 @@ func (s *SQLiteMetadataStore) ReserveFileDownload(ctx context.Context, id string
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	var encrypted int
 	var message sql.NullString
 	var fileUri sql.NullString
 	var storedHash string
@@ -201,7 +203,7 @@ func (s *SQLiteMetadataStore) ReserveFileDownload(ctx context.Context, id string
 	if err := tx.QueryRowContext(ctx, `
 		SELECT encrypted, message, file_uri, hashed_key, version, views, expires_at
 		FROM secrets WHERE id = ? AND kind = ?
-	`, id, secretKindFile).Scan(&message, &fileUri, &storedHash, &version, &views, &expiresAt); err != nil {
+	`, id, secretKindFile).Scan(&encrypted, &message, &fileUri, &storedHash, &version, &views, &expiresAt); err != nil {
 		_ = tx.Rollback()
 		if errors.Is(err, sql.ErrNoRows) {
 			return FileDownloadReservation{}, "no message", nil
