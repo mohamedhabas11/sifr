@@ -1,16 +1,14 @@
 <p align="center">
-  <a href="https://sifr">
-    <img src="frontend/public/og-image.png" alt="sifr" width="400">
-  </a>
+  <img src="frontend/public/sifr-og-main.png" alt="sifr" width="560">
 </p>
 
 <p align="center">
-  <strong>One-time links for passwords, API keys and files.</strong><br>
-  Encrypted in your browser, opened once, then deleted. Use <a href="https://sifr">sifr</a> or run your own.
+  <strong>Zero-knowledge one-time links for passwords, API keys, and files.</strong><br>
+  Encrypted in your browser, opened once, then gone. Self-hostable, open source.
 </p>
 
 <p align="center">
-  <a href="https://sifr"><img src="https://img.shields.io/badge/Try_it_live-sifr-E8552D?style=for-the-badge" alt="Try it live"></a>
+  <a href="https://github.com/mohamedhabas11/sifr"><img src="https://img.shields.io/badge/View_on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="View on GitHub"></a>
   &nbsp;
   <a href="#self-hosting"><img src="https://img.shields.io/badge/Self--host-Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Self-host with Docker Compose"></a>
 </p>
@@ -18,7 +16,6 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/mohamedhabas11/sifr?style=flat-square" alt="License"></a>
   <a href="https://github.com/mohamedhabas11/sifr/releases"><img src="https://img.shields.io/github/v/release/mohamedhabas11/sifr?style=flat-square" alt="Release"></a>
-  <a href="https://www.npmjs.com/package/@sifr/cli"><img src="https://img.shields.io/npm/v/@sifr/cli?style=flat-square&label=cli" alt="npm"></a>
 </p>
 
 <p align="center">
@@ -36,7 +33,7 @@
 
 You paste a secret, or pick a file, and get a link. The recipient opens it once and it's deleted. You can allow up to 10 views if a few people need it, and every link expires on its own after anywhere from an hour to 30 days, opened or not. Files can be up to 250 MB, and you can add a passphrase for links that shouldn't open on their own.
 
-The encryption happens in the browser before anything is uploaded, so the server only ever holds ciphertext. There are no accounts. A CLI and a browser extension speak the same protocol, and both work with sifr or your own instance. The whole thing is Go, Redis and static HTML, MIT licensed.
+The encryption happens in the browser before anything is uploaded, so the server only ever holds ciphertext. There are no accounts. A CLI and a browser extension speak the same protocol, and both work with sifr or your own instance. The backend is Go with SQLite (default) or PostgreSQL for metadata, MIT licensed.
 
 ## How it works
 
@@ -64,7 +61,7 @@ cp .env.example .env
 docker compose up -d --pull always
 ```
 
-That gives you three containers on `http://localhost:8080`: Redis, the Go API, and nginx serving the frontend. Data goes under `DATA_DIR`, and the images are built for amd64 and arm64. If you'd rather build from source:
+That gives you the app on `http://localhost:8080` (nginx + Go API). SQLite metadata and encrypted files are stored under `DATA_DIR`. If you'd rather build from source:
 
 ```bash
 git clone https://github.com/mohamedhabas11/sifr.git && cd sifr
@@ -91,7 +88,7 @@ Everything goes in `.env`. Change it and restart, there's nothing to rebuild.
 | Variable | Default | |
 |---|---|---|
 | `APP_PORT` | `8080` | Port on the host |
-| `DATA_DIR` | `./data` | Redis data and encrypted files |
+| `DATA_DIR` | `./data` | SQLite database and encrypted files |
 | `TRUSTED_PROXIES` | the container's Docker network | Proxy addresses or CIDRs whose forwarded visitor IP is believed; `none` trusts nobody |
 | `REAL_IP_HEADER` | `X-Forwarded-For` | `CF-Connecting-IP` behind Cloudflare |
 | `RATE_LIMIT` | `on` | `off` disables API rate limits |
@@ -127,12 +124,12 @@ Everything you need to write your own is on the [developers page](https://sifr/d
 
 ## Development
 
-You'll need Go 1.25+, Redis 7+ and Node.js 22.23+.
+You'll need Go 1.25+ and Node.js 22.23+.
 
 ```bash
-# Backend on http://127.0.0.1:8080 (expects Redis on 127.0.0.1:6379)
+# Backend on http://127.0.0.1:8080 (SQLite by default; set DATABASE_DSN for Postgres)
 mkdir -p /tmp/sifr-files
-FILE_STORAGE_DIR=/tmp/sifr-files REDISHOST=127.0.0.1:6379 REDISPASS= go run ./backend
+FILE_STORAGE_DIR=/tmp/sifr-files go run ./backend
 
 # Frontend on http://127.0.0.1:3001, proxying /api to the backend
 cd frontend && npm install && npm run dev
